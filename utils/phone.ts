@@ -1,3 +1,5 @@
+import parsePhoneNumber, { parseDigits } from 'libphonenumber-js/max';
+
 export type CallingCode = {
   code: string;
   name: string;
@@ -121,34 +123,41 @@ export function defaultCallingCode(): string {
 }
 
 export function digitsOnly(value: string): string {
-  return value.replace(/\D/g, '');
+  // Also accepts Arabic-Indic, Eastern Arabic-Indic and full-width keypad digits.
+  return parseDigits(value);
 }
 
+/** Keep an unfinished international prefix while typing; never append it to the selected code. */
+export function splitPastedNumber(raw: string, fallbackCode: string): { code: string; national: string } {
+  const compact = raw
+    .replace(/[\s().\-\u2010-\u2015\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[٠-٩۰-۹０-９]/g, (digit) => parseDigits(digit))
+    .replace(/^(?:00|＋)/, '+');
+  const match = SORTED_CODES.find((item) => compact.startsWith(item.code));
+  if (match) return { code: match.code, national: compact.slice(match.code.length) };
+  return { code: fallbackCode, national: compact };
+}
+
+/** Return only a dialable, canonical destination. Preserve significant zeros (e.g. Italy). */
 export function toE164(callingCode: string, national: string): string {
-  const code = callingCode.startsWith('+') ? callingCode : `+${callingCode}`;
-  return `${code}${digitsOnly(national)}`;
+  const fallback = callingCode.startsWith('+') ? callingCode : `+${callingCode}`;
+  const { code, national: local } = splitPastedNumber(national, fallback);
+  // Do not silently repurpose unknown international prefixes, extensions or multiple numbers.
+  if (!/^\d+$/.test(local) || !CALLING_CODES.some((item) => item.code === code)) return '';
+  const phone = parsePhoneNumber(local, { defaultCallingCode: code.slice(1), extract: false });
+  if (!phone || `+${phone.countryCallingCode}` !== code || !phone.isValid()) return '';
+  return phone.number;
 }
 
 export function isValidE164(phone: string): boolean {
-  return /^\+[1-9]\d{7,14}$/.test(phone);
-}
-
-/** If the user pastes a full international number into the national field, split it. */
-export function splitPastedNumber(raw: string, fallbackCode: string): { code: string; national: string } {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith('+')) {
-    const match = SORTED_CODES.find((item) => trimmed.startsWith(item.code));
-    if (match) {
-      return { code: match.code, national: digitsOnly(trimmed.slice(match.code.length)) };
-    }
-    return { code: fallbackCode, national: digitsOnly(trimmed) };
-  }
-  return { code: fallbackCode, national: digitsOnly(trimmed) };
+  if (!/^\+[1-9]\d{1,14}$/.test(phone)) return false;
+  const parsed = parsePhoneNumber(phone, { extract: false });
+  return parsed?.number === phone && parsed.isValid();
 }
 
 export function maskPhone(phone?: string | null): string {
   if (!phone) return '';
   const digits = digitsOnly(phone);
   if (digits.length < 6) return phone;
-  return `${phone.slice(0, phone.length - 4).replace(/\d/g, '•')}${phone.slice(-4)}`;
+  return `${phone.startsWith('+') ? '+' : ''}${'•'.repeat(digits.length - 4)}${digits.slice(-4)}`;
 }

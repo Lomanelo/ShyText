@@ -8,7 +8,7 @@ Canonical mark: flame `#D05927`. Product wordmark: **ShyText** (app + website). 
 
 ## 1. What we sell
 
-ShyText is not a dating app. It is a **venue check-in that lets shy people send one note to someone who is actually in the same room**, then pushes them to talk in person after an hour.
+ShyText is not a dating app. It is a **venue check-in that lets shy people send one note to someone who checked in at the same place**. If they accept, chat stays open after they leave.
 
 The product promise in one line:
 
@@ -16,7 +16,7 @@ The product promise in one line:
 
 The enemy is every app that keeps you scrolling people who are not here. Tinder, Bumble, “who’s nearby on a map.” We never look like them.
 
-**Audience:** 17–30, out at a bar / café / park, phone in hand, not brave enough to walk over. They already have dating apps. They want a *smaller* door.
+**Audience:** Adults 18–30, out at a bar / café / park, phone in hand, not brave enough to walk over. They already have dating apps. They want a *smaller* door.
 
 **Job of Instagram:** make the mascot famous, make the mechanic obvious in 3 seconds, make “not a dating app” a joke people repeat.
 
@@ -121,7 +121,7 @@ App UI stays **system** (SF Pro / Roboto). Instagram is allowed to have a voice.
 | Hook (slides 1) | **Satoshi Bold** or **Clash Grotesk Bold**, mostly lowercase, 8–12 words max | Quiet, not a circus poster |
 | Body | Satoshi Regular / Inter Regular | Readable at 1080 |
 | Stamp / venue chip | **Barlow Condensed** or **Oswald** Medium, ALL CAPS, tracking +80, rust/tan | Door-stamp, matchbook |
-| Timer | Tabular nums, Satoshi Bold | The 1-hour chat lock |
+| Timer | Tabular nums, Satoshi Bold | The 30-minute Shyne idle window |
 
 Licenses: Satoshi + Clash Grotesk are Fontshare (free for social). Inter is OFL. Barlow / Oswald are Google Fonts.
 
@@ -171,7 +171,7 @@ Flick at a venue, failing to talk, succeeding at the note. No UI. One caption.
 Examples:
 
 - Flick at the bar, staring at the phone. Caption: `you’re three meters away. that’s the whole app.`
-- Flick puts the phone face-down. Caption: `one hour. then go talk.`
+- Flick puts the phone face-down. Caption: `one note. then go talk.`
 - Two flames would be wrong. One Flick. The other person is never shown as a face — a coat on a stool, a second coffee, a door.
 
 ### Pillar B — Mechanic carousels (30%)
@@ -184,8 +184,8 @@ Teach the product without looking like an App Store preview.
 2. Flick holds the phone: `check in. on purpose.`
 3. Only people checked in here appear. `not a map of strangers.`
 4. Send a ShyText. `one note. not a swipe.`
-5. They accept → one hour of chat.
-6. Timer ends. `the chat stays. sending stops. go talk.`
+5. They accept → a private chat opens.
+6. Shyne ends. `you go invisible. the chat stays.`
 7. End card: flame + `ShyText` + `check in. send a note. go talk.`
 
 **Carousel recipe — “not a dating app” (6 slides):**
@@ -218,7 +218,7 @@ Rare. Real UI only when it earns it. Pull screens from the app or Mobbin-style c
 Length: 6–12 seconds. Loopable. Sound optional; most Flick bits work silent with large type.
 
 **Reel A — Walk-in:** Flick walks into a bar (night bar palette), looks at phone, check-in stamp hits, cut to black, wordmark.  
-**Reel B — The hour:** On-screen tabular timer from `60:00` to `00:00`, Flick puts phone in pocket, looks up. Super: `go talk.`  
+**Reel B — The Shyne:** On-screen idle timer from `30:00` to `00:00`, Flick puts phone in pocket, looks up. Super: `the chat stays.`
 **Reel C — Anti-map:** A generic people-map (abstract, not a competitor screenshot) crumples; Flick stands under a venue sign instead.
 
 Motion: walk cycle, phone raise, glance. Honor the app’s feel — interruptible, not bouncy cartoon squash. Reduce Motion version: still + type.
@@ -327,7 +327,7 @@ When we start producing, do this set in order — it trains the model and the au
 2. Hero still: walking + phone, cream void. Profile pic + highlight cover.  
 3. Pillar B carousel: how it works (7).  
 4. Pillar A still: bar stool, one caption.  
-5. Reel B: the hour.  
+5. Reel B: the Shyne.
 6. Pillar B carousel: not a dating app (6).  
 7. End-card template (reuse forever).  
 8. Highlight covers: flame on cream, one stamp word (`NEARBY`, `CHAT`, `IRL`).

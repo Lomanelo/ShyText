@@ -13,6 +13,7 @@ import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth, db, storage } from './firebase';
 import { DEFAULT_NOTIFICATION_PREFS, NotificationPrefs, PrivateProfile, UserProfile } from '../types/user';
+import { ageFromBirthDate, MINIMUM_AGE } from '../utils/birth-date';
 import { MAX_BIO_LENGTH } from '../utils/config';
 import { clearSessionPresence } from './session';
 import { withTransientRetry } from '../utils/userError';
@@ -76,10 +77,8 @@ export async function ensureUserProfile(): Promise<UserProfile | null> {
 }
 
 export function sanitizeAge(value?: number): number | undefined {
-  if (value == null || Number.isNaN(value)) return undefined;
-  const age = Math.round(value);
-  if (age < 18 || age > 99) return undefined;
-  return age;
+  if (value == null || !Number.isInteger(value) || value < MINIMUM_AGE || value > 99) return undefined;
+  return value;
 }
 
 export async function upsertUserProfile(input: {
@@ -192,7 +191,10 @@ export async function completeProfile(
   age?: number,
   privateDetails?: PrivateProfile
 ) {
-  // Force-refresh so the first city/profile save after phone auth is not denied.
+  if (!privateDetails?.birthDate || ageFromBirthDate(privateDetails.birthDate) == null) {
+    throw new Error(i18n.t('auth.ageError'));
+  }
+  // Force-refresh so the first profile save after phone auth is not denied.
   const user = await ensureAuthReady(true);
   await withTransientRetry(async () => {
     await updateProfile(user, { displayName, photoURL: avatarUrl });
@@ -203,9 +205,7 @@ export async function completeProfile(
       await updateDoc(doc(db, 'users', user.uid), { bio });
     });
   }
-  if (privateDetails) {
-    await savePrivateProfile(privateDetails);
-  }
+  await savePrivateProfile(privateDetails);
   await persistUserLanguage();
 }
 
@@ -225,18 +225,6 @@ export async function getOwnPrivateProfile(): Promise<PrivateProfile | null> {
   if (!user) return null;
   const snap = await getDoc(doc(db, 'users', user.uid, 'private', 'profile')).catch(() => null);
   return snap?.exists() ? (snap.data() as PrivateProfile) : null;
-}
-
-/** Age from an ISO birth date, or undefined when out of the allowed range. */
-export function ageFromBirthDate(iso: string): number | undefined {
-  const [y, m, d] = iso.split('-').map(Number);
-  if (!y || !m || !d) return undefined;
-  const today = new Date();
-  let age = today.getFullYear() - y;
-  const beforeBirthday =
-    today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d);
-  if (beforeBirthday) age -= 1;
-  return sanitizeAge(age);
 }
 
 export async function updateOwnProfile(input: {

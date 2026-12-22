@@ -1,10 +1,10 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
-import { addUserInteractionListener, type LiveActivity } from 'expo-widgets';
+import type { LiveActivity } from 'expo-widgets';
 import i18n from '../i18n';
 import { SHYNE_IDLE_WINDOW_MS } from '../utils/config';
 import { ensureShyneLiveLogoUri } from './shyneLiveLogo';
-import ShyneLiveActivity from '../widgets/ShyneLiveActivity';
+import { getShyneLiveActivityFactory } from '../widgets/registerShyneLiveActivity';
 import {
   SHYNE_LIVE_ACTIVITY_NAME,
   type ShyneLiveActivityProps,
@@ -66,9 +66,10 @@ function snapshotKey(snap: ShyneLiveActivitySnapshot | null, logoUri = ''): stri
 }
 
 function activeInstances(): LiveActivity<ShyneLiveActivityProps>[] {
-  if (!isIos || !ShyneLiveActivity) return [];
+  const factory = getShyneLiveActivityFactory();
+  if (!isIos || !factory) return [];
   try {
-    return ShyneLiveActivity.getInstances();
+    return factory.getInstances() as LiveActivity<ShyneLiveActivityProps>[];
   } catch (error) {
     if (__DEV__) console.warn('[ShyneLiveActivity] getInstances failed', error);
     return [];
@@ -83,7 +84,8 @@ export async function syncShyneLiveActivity(
   snap: ShyneLiveActivitySnapshot | null
 ): Promise<void> {
   if (!isIos) return;
-  if (!ShyneLiveActivity) {
+  const factory = getShyneLiveActivityFactory();
+  if (!factory) {
     if (__DEV__) {
       console.warn(
         '[ShyneLiveActivity] factory missing — check widgets/ShyneLiveActivity.tsx exports createLiveActivity'
@@ -115,7 +117,7 @@ export async function syncShyneLiveActivity(
         await Promise.all(existing.slice(1).map((instance) => instance.end('immediate')));
       }
     } else {
-      const instance = ShyneLiveActivity.start(props, url, staleDate);
+      const instance = factory.start(props, url, staleDate);
       if (!instance && __DEV__) {
         console.warn(
           '[ShyneLiveActivity] start returned empty — check Settings → ShyText → Live Activities'
@@ -136,7 +138,7 @@ export async function endAllShyneLiveActivities(
   policy: 'default' | 'immediate' = 'immediate',
   final?: ShyneLiveActivitySnapshot
 ): Promise<void> {
-  if (!isIos || !ShyneLiveActivity) return;
+  if (!isIos || !getShyneLiveActivityFactory()) return;
   lastKey = null;
   try {
     const instances = activeInstances();
@@ -191,6 +193,8 @@ export function listenShyneLiveActivityInteractions(
 ): { remove: () => void } {
   if (!isIos) return { remove: () => undefined };
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { addUserInteractionListener } = require('expo-widgets') as typeof import('expo-widgets');
     return addUserInteractionListener((event) => {
       if (event.source !== SHYNE_LIVE_ACTIVITY_NAME) return;
       handler({ target: event.target });

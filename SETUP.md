@@ -33,6 +33,8 @@ npx expo start --dev-client
 
 This app is **not** designed for Expo Go. Use a development build.
 
+Run `npm test` (Node 22.18+ or 24+) and `npm run typecheck` before release. With the marketing repo checked out next to this one as `shytext.com`, the tests also compare its privacy and terms text to `src/lib/legal.ts`. See `APP_STORE_REVIEW.md` for the separate 18+ store rating override and App Privacy review.
+
 Set `EXPO_PUBLIC_DEV_MODE=true` in `.env` for demo venues (Paddy's Corner) and seeded ShyTexts. This is ignored on a production EAS channel.
 
 ## 3. Firebase
@@ -58,16 +60,14 @@ Already done in Firebase:
 - Auth authorized domains include `auth.shytext.com` and `shytext.com`
 - Native iOS/Android apps registered (`GoogleService-Info.plist`, `google-services.json`)
 
-### APNs for “ShyText” in SMS (required)
+### iOS SMS verification
 
-If SMS says `myshytext.firebaseapp.com`, Firebase used **reCAPTCHA**, not silent APNs. A new app binary alone does **not** fix this.
-
-Without an APNs auth key uploaded to Firebase, iOS always falls back to reCAPTCHA and `%APP_NAME%` becomes `myshytext.firebaseapp.com` (custom auth domain does not change that).
+The app parses phone numbers against the selected calling code, shows the normalized international number, and sends that destination for verification and resends. Keep `libphonenumber-js` metadata current as carriers allocate ranges. The SDK can verify via silent APNs without requesting permission for visible notifications, or use reCAPTCHA. Neither the SMS branding nor a browser prompt establishes the cause of a delivery failure.
 
 1. Apple Developer → Keys → create (or reuse) an **Apple Push Notifications service (APNs)** `.p8` key.
 2. Firebase Console → Project settings → **Cloud Messaging** → your iOS app → **APNs authentication key** → Upload (`.p8` + Key ID + Team ID `5ZFG6BQDFL`).
-3. Test on a **physical device** with Background App Refresh on (Simulator always uses reCAPTCHA).
-4. You should **not** get a Safari/reCAPTCHA sheet when requesting the code. If you do, APNs still isn’t working.
+3. Test on a **physical device** with Background App Refresh on and off (Simulator uses reCAPTCHA).
+4. Confirm the fallback returns to the app and a slow native response does not cause an automatic second SMS.
 5. Ship a native build that includes `@react-native-firebase/auth` (already required). After the APNs key is uploaded, you usually do **not** need another rebuild — just retry phone login.
 
 Leave the apex `shytext.com` on your marketing host — only `auth` goes to Firebase Hosting.
@@ -132,18 +132,18 @@ See `firestore.indexes.json`. Important composites:
 
 ## 8. Serper venue discovery
 
-Nearby / search go through `netlify/functions/places.ts` (`/api/places`) using **Serper Maps** (`POST https://google.serper.dev/maps`).
+Nearby / search send an authenticated JSON `POST /api/places` to `netlify/functions/places.ts` using **Serper Maps** (`POST https://google.serper.dev/maps`). Publish the function first. It still accepts GET from previous releases; don't fall back to placing GPS or search terms in URLs on new clients.
 
 1. Create a key at [serper.dev](https://serper.dev).
 2. Set Netlify env: `SERPER_API_KEY`.
 3. Deploy Netlify functions.
 4. Keep `EXPO_PUBLIC_PLACES_PROXY_URL` pointing at `https://your-site.netlify.app/api/places`.
 
-Nearby runs a small batch of category queries (cafe/bar/restaurant/pub/park/hotel), merges results, dedupes (~22 m), and keeps venues within **100 m**. Typed search uses a single Maps query.
+The client rounds coordinates to 3 decimal places before sending. The proxy rounds again for existing GET clients. This can still identify a small area. Nearby runs a small batch of category queries (cafe/bar/restaurant/pub/park/hotel); typed search uses a single query. The proxy keeps candidates within 180 m of the rounded center to cover up to 79 m of rounding error. On each lookup the device ranks against its actual fix, filters to **100 m**, clusters within 22 m and takes the nearest five. Profile city selection is manual, optional and independent of check-in.
 
 ### Cost
 
-Serper bills per request (batch nearby = one HTTP call with several queries / credits). Function cache (90s) and client cache (45s) cut repeat spend. Do not put `SERPER_API_KEY` in `EXPO_PUBLIC_*`.
+Serper bills per request (batch nearby = one HTTP call with several queries / credits). Function (90s) and client (45s) caches reuse area candidates only for untyped searches. Do not put `SERPER_API_KEY` in `EXPO_PUBLIC_*`.
 
 If the proxy is missing, the app uses demo venues (Paddy's Corner, Campus Library, Riverside Park). There is no map UI — only a list of venue names.
 

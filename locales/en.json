@@ -8,6 +8,7 @@
     "saving": "Saving",
     "search": "Search",
     "retry": "Retry",
+    "couldNotStart": "ShyText couldn’t start.",
     "dismiss": "Dismiss",
     "more": "More",
     "send": "Send",
@@ -56,14 +57,15 @@
   },
   "auth": {
     "welcomeBack": "Welcome back",
-    "welcomeBackBody": "Use the number on your account.",
+    "welcomeBackBody": "Use the phone number on your account. Google uses it for SMS verification and spam prevention.",
     "whatsNumber": "What’s your number?",
-    "whatsNumberBody": "We’ll text a code. Nobody else sees this number.",
+    "whatsNumberBody": "Google uses your number for SMS verification and spam prevention. Other users can’t see it.",
     "newHere": "New here?",
     "createAccount": "Create an account",
     "alreadyHave": "Already have an account?",
     "signIn": "Sign in",
     "enterCode": "Enter the code",
+    "sendTo": "Send the code to {{phone}}",
     "sentTo": "Sent to {{phone}}",
     "phone": "Phone",
     "countryCode": "Country code",
@@ -73,7 +75,7 @@
     "resendCode": "Resend code",
     "resendIn": "Resend in {{seconds}}s",
     "differentNumber": "Use a different number",
-    "legalByContinuing": "By continuing, you agree to the",
+    "legalByContinuing": "By continuing, you confirm you’re at least 18 and agree to the",
     "legalAnd": "and",
     "legalPeriod": ".",
     "setupTitle": "What should people call you?",
@@ -91,7 +93,7 @@
     "day": "Day",
     "month": "Month",
     "year": "Year",
-    "ageError": "You must be at least 18.",
+    "ageError": "Enter a valid birthday. You must be at least 18.",
     "agePreview": "You’re eligible.",
     "genderTitle": "How do you identify?",
     "male": "Man",
@@ -110,8 +112,6 @@
     "emailError": "Enter a valid email.",
     "city": "City",
     "cityHint": "Where you live",
-    "detectingCity": "Detecting your city…",
-    "suggestedCity": "Suggested: {{city}}",
     "countryResidence": "Country",
     "countryHint": "Country of residence",
     "nationality": "Nationality",
@@ -144,11 +144,11 @@
       },
       "email": {
         "title": "What’s your email?",
-        "body": "For account recovery and important account updates."
+        "body": "Optional. Only you can see it on your profile. You sign in by phone."
       },
       "city": {
         "title": "Where are you based?",
-        "body": "Confirm the suggestion or pick another city. Private."
+        "body": "Optional and private. Choose a city or skip this step. This doesn’t check you in."
       }
     }
   },
@@ -158,14 +158,15 @@
     "invalidCode": "That code is not correct.",
     "expiredCode": "That code expired. Send a new one.",
     "tooMany": "Too many attempts. Try again later.",
-    "notEnabled": "Phone sign-in is not enabled yet. Turn on Phone in Firebase Authentication.",
+    "notEnabled": "We can’t send a code to this number right now. Try again later or contact support.",
     "captcha": "Device check failed. Try again.",
     "network": "Check your connection and try again.",
     "disabled": "This account is disabled.",
     "permission": "Signed in, but the server is still blocking profile access. Try again in a moment.",
     "generic": "Unable to continue. Please try again.",
     "sendCodeFirst": "Send a code first.",
-    "deviceCheck": "Could not verify this device."
+    "deviceCheck": "Could not verify this device.",
+    "smsTimeout": "Verification took too long. Check the number and try again."
   },
   "nearby": {
     "searchPlaceholder": "Café, bar, park…",
@@ -175,14 +176,14 @@
     "holdHint": "Press the flame, then flick up",
     "aVenue": "a venue",
     "rateLimitedTitle": "Try again shortly",
-    "rateLimitedBody": "Apple Maps asked us to slow down.",
+    "rateLimitedBody": "Venue search is busy. Try again in a moment.",
     "emptyTitle": "No places this close",
     "emptyBody": "Search for the café or bar by name, or walk a bit closer and pull to refresh.",
     "searchOffline": "Search isn’t connected"
   },
   "location": {
     "title": "Find where you are",
-    "body": "Used only to match you to a venue.",
+    "body": "To find venues, we send rounded coordinates and your search to Netlify and Serper. Your phone checks your distance when you Shyne.",
     "allow": "Allow location",
     "openSettings": "Open settings",
     "needed": "Location is needed to verify which venue you're at.",
@@ -201,13 +202,15 @@
     "shyInToSee": "Who’s here?",
     "shyInToSeeBody": "Shyne to appear and see people at this place.",
     "shyInToSeeHint": "Slide the flame below",
+    "refreshFailed": "Couldn’t check who’s here.",
     "justYou": "Just you for now",
-    "justYouBody": "Stay Shyning — when someone else lights up here, they’ll appear and you’ll get a ping if that’s on. Ask a friend to open ShyText at this place.",
+    "justYouBody": "You’ll see others when they Shyne here too. If a friend is with you, invite them to Shyne at this place.",
     "demoPerson": "This is a demo person. Shyne yourself to send a real ShyText.",
     "sent": "Sent — they decide in Chats. You’ll get a ping if they accept.",
     "sendTo": "Send a ShyText to {{name}}?",
     "writeOwn": "Write my own…",
     "helloPlaceholder": "Write a short hello…",
+    "chooseSuggestion": "Choose a suggestion",
     "notNow": "Not now",
     "alreadySent": "Waiting",
     "alreadySentA11y": "Waiting for {{name}} to accept — check Chats",
@@ -311,7 +314,7 @@
   },
   "privacy": {
     "p1": "Your exact location is never shown to other users.",
-    "p2": "Location is only used in the foreground to suggest a venue, and to Shy Out if you reopen the app more than 100 meters away.",
+    "p2": "While the app is open, venue search sends rounded coordinates and search terms to Netlify and Serper. Your device checks distance when you Shyne and can end your Shyne if you return to the app away from the venue.",
     "p3": "Being at a venue never makes you visible. You Shyne on purpose.",
     "p4": "Only people who Shyne at the same venue appear — and only after you Shyne too.",
     "p5": "We never show how many silent people are nearby.",

@@ -32,13 +32,21 @@ Rahim
 3. **App Store Connect → App Privacy** → ensure login methods do **not** list Sign in with Apple or Google; only phone number / app account.  
 4. Confirm screenshots/description never mention Apple/Google login.
 
-## Age rating answers (September 2026 questionnaire)
+## Release gate: adults only (18+)
+
+The US and French public listings for 1.1.3 showed **4+** on December 15, 2026. Changing Expo config or the terms does **not** change Apple's age rating.
+
+1. Open [ShyText in App Store Connect](https://appstoreconnect.apple.com/apps/6745570237/distribution/info) → **App Information → Age Ratings → Edit**. Review all answers against the shipping build.
+2. Under **Age Categories and Override**, if the calculated rating is below 18+, select **Override to Higher Age Rating → 18+** and save. [Apple requires the override when the EULA minimum exceeds its calculated rating.](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)
+3. Verify the regional and older-OS equivalents, including the [US](https://apps.apple.com/us/app/id6745570237) and [French](https://apps.apple.com/fr/app/id6745570237) storefronts after publication. Review [regional age-assurance requirements](https://developer.apple.com/support/age-assurance/) separately. The app checks a **self-declared** birth date, not a verified identity.
+
+Questionnaire reminders:
 
 - User-Generated Content: Yes
 - Messaging and Chat: Yes
 - Social Media (feed / amplify UGC to many users): **No**
 - Social Media disabled under 13: do **not** claim this
-- Age: **18+**
+- Minimum age under the terms: **18+**
 - Unrestricted Web Access: No
 
 ## Guideline 1.2 checklist
@@ -52,20 +60,21 @@ Rahim
 
 ## Product facts (keep notes in sync)
 
-- Venue discovery: **Serper** via Netlify `/api/places` (Firebase Auth required + rate limits)
+- Venue discovery: **Serper** via authenticated Netlify `POST /api/places`. The app rounds latitude and longitude to 3 decimal places before sending. It applies the 100 m radius on-device. Legacy GET requests can contain unrounded values.
 - Venue images: `/api/venue-image` (Auth required; Image uses `idToken` query)
 - Presence: **Shyne** with a rolling **30-minute** idle window + heartbeat
 - iOS Live Activity: shows **venue name** on Lock Screen / Dynamic Island while Shyned (Extend / Shy Out)
 - Notifications (Settings): New ShyText, They accepted, Chat messages, Shyne ending, Someone Shynes here
 - Push: New ShyText banners do **not** include the note; **chat** alerts may show a short message preview
 - Push delivery: client calls `/api/notify` (peer-gated); Expo push token on `users/{uid}/private/device`
-- Auth: **Phone SMS only** (native Firebase Auth + APNs for branded SMS)
+- Auth: **Phone SMS only** (native Firebase Auth + APNs for branded SMS). Client normalizes trunk `0` and Arabic-Indic digits to E.164 before send; iOS does **not** request visible-alert permission for silent APNs phone verify
+- Icebreaker chips open a preview/edit step; Send is required (unedited suggestions still carry a translation key)
 - App Check + Crashlytics: enabled in production native builds
 
 ## Demo for reviewers
 
-1. Sign in with a test phone number.
-2. On **Nearby**, open a venue then **Shyne**.
+1. Sign in with a test phone number. If setting up a new profile, enter a valid adult birth date and a display name. Photo, gender, email and city are optional.
+2. On **Nearby**, allow location while using the app, open a venue then **Shyne**. A profile city is not venue access. Denying location still permits account management and existing chats.
 3. Use a second test account at the same venue. Send a ShyText.
 4. Accept from **Chats → Requests**.
 5. Account deletion is Profile → Settings → Delete account.
@@ -80,10 +89,11 @@ A second test number lets reviewers try reply + chat.
 
 ## Privacy Nutrition Labels (ASC)
 
-Declare (linked, not used for tracking):
+Reconcile [App Privacy](https://developer.apple.com/app-store/app-privacy-details/) with actual collection and retention by the app, SDKs and processors. Other guests not seeing a GPS pin does **not** mean no location is collected. Review data linked to the user for app functionality, safety and diagnostics:
 
-- Phone Number — App Functionality (sign-in)
-- Precise Location — App Functionality (when in use; venue match only)
+- Name, User ID and Phone Number — account, SMS verification and abuse prevention
+- Email Address, private birth date, optional profile details and city/country — check the relevant contact, location and other data categories
+- Precise Location — venue discovery and check-in. Apple treats **three decimal places or more** as precise. Audit Netlify/Serper processing, logs, stored venue associations and past builds; assess the real-time request exception separately. Do not assume rounding alone qualifies as Coarse Location.
 - Photos — App Functionality (avatar)
 - Device ID / Push token — App Functionality (notifications)
 - Crash Data — App Functionality (Crashlytics)
@@ -99,9 +109,12 @@ Declare (linked, not used for tracking):
 - [ ] Firestore indexes deployed if changed (unchanged this round)
 - [ ] App Check: App Attest / DeviceCheck (iOS) + Play Integrity (Android) enabled; turn **enforcement** on when TestFlight looks healthy
 - [x] Netlify production: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_WEB_API_KEY`, `SERPER_API_KEY`, `RESEND_API_KEY` present
-- [ ] APNs Auth key on Firebase for branded SMS (avoid `myshytext.firebaseapp.com` in SMS)
+- [ ] Confirm Firebase phone provider, SMS region settings, billing and quota. Sent/blocked counters are not delivery receipts or proof that a specific attempt reached Firebase.
+- [ ] Verify the APNs key in Firebase Cloud Messaging and [test iOS phone auth](https://firebase.google.com/docs/auth/ios/phone-auth) on-device with alerts denied and Background App Refresh both on and off. Test numbers do not exercise real SMS delivery. Check domestic and international UAE, Saudi and French formats and Arabic-Indic digits with consenting test devices.
 - [ ] Two Firebase test phones + codes pasted into ASC Review Notes
-- [x] Hosted privacy/terms deployed to Netlify (`public/privacy.html`, `public/terms.html`) — also point ASC at https://shytext.com/privacy if that domain is your canonical URL
+- [ ] Deploy the API supporting both POST and legacy GET **before** distributing the new client. Smoke-test both paths and verify distance checks near a grid boundary. As of December 22, 2026, production `POST /api/places` still returns 405 until this deploy.
+- [ ] Publish both the API site (`public/privacy.html`, `public/terms.html`) and the separate `shytext.com` site. Verify [Privacy](https://shytext.com/privacy) and [Terms](https://shytext.com/terms) match `src/lib/legal.ts`. Live marketing pages still showed 17+ / on-device-only location copy on December 22, 2026.
+- [ ] Save the 18+ override and update App Privacy in App Store Connect. Confirm a new production build number higher than the last uploaded build before submission. Next iOS build is **1.1.4 (38)**; last production upload was **1.1.3 (37)**.
 - [ ] Submit **production** EAS profile only (never preview — DEV_MODE is on there)
 
 ## Billing alerts (set before worldwide launch)

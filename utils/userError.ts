@@ -78,7 +78,10 @@ export function userFacingError(error: unknown, fallback?: string): string {
   if (hay.includes('too-many-requests') || hay.includes('quota-exceeded')) {
     return i18n.t('authErrors.tooMany');
   }
-  if (hay.includes('operation-not-allowed')) {
+  if (hay.includes('phone-verify-timeout')) {
+    return i18n.t('authErrors.smsTimeout');
+  }
+  if (hay.includes('operation-not-allowed') || hay.includes('billing-not-enabled')) {
     return i18n.t('authErrors.notEnabled');
   }
   if (

@@ -8,6 +8,7 @@
     "saving": "Salvando",
     "search": "Buscar",
     "retry": "Tentar de novo",
+    "couldNotStart": "O ShyText não conseguiu iniciar.",
     "dismiss": "Fechar",
     "more": "Mais",
     "send": "Enviar",
@@ -56,14 +57,15 @@
   },
   "auth": {
     "welcomeBack": "Que bom te ver",
-    "welcomeBackBody": "Use o número da sua conta.",
+    "welcomeBackBody": "Use o telefone da sua conta. O Google usa esse número para verificação por SMS e prevenção de spam.",
     "whatsNumber": "Qual é o seu número?",
-    "whatsNumberBody": "A gente manda um código. Ninguém mais vê esse número.",
+    "whatsNumberBody": "O Google usa seu número para verificação por SMS e prevenção de spam. Outros usuários não veem seu número.",
     "newHere": "Primeira vez?",
     "createAccount": "Criar uma conta",
     "alreadyHave": "Já tem uma conta?",
     "signIn": "Entrar",
     "enterCode": "Digite o código",
+    "sendTo": "Enviar o código para {{phone}}",
     "sentTo": "Enviado para {{phone}}",
     "phone": "Telefone",
     "countryCode": "Código do país",
@@ -88,7 +90,7 @@
     "day": "Dia",
     "month": "Mês",
     "year": "Ano",
-    "ageError": "Você precisa ter pelo menos 18 anos.",
+    "ageError": "Digite uma data de nascimento válida. Você precisa ter pelo menos 18 anos.",
     "agePreview": "Você é elegível.",
     "genderTitle": "Como você se identifica?",
     "male": "Homem",
@@ -132,18 +134,16 @@
       },
       "email": {
         "title": "Qual é o seu e-mail?",
-        "body": "Para recuperar a conta e avisos importantes."
+        "body": "Opcional e privado. Você entra com seu número de telefone."
       },
       "city": {
         "title": "Onde você mora?",
-        "body": "Confirme a sugestão ou escolha outra cidade. Privado."
+        "body": "Opcional e privado. Escolha uma cidade ou pule esta etapa. Isso não ativa o Shyne."
       }
     },
-    "legalByContinuing": "Ao continuar, você concorda com os",
+    "legalByContinuing": "Ao continuar, você confirma que tem pelo menos 18 anos e concorda com os",
     "legalAnd": "e a",
     "legalPeriod": ".",
-    "detectingCity": "Detectando sua cidade…",
-    "suggestedCity": "Sugestão: {{city}}",
     "gender": {
       "man": "Homem",
       "woman": "Mulher",
@@ -158,14 +158,15 @@
     "invalidCode": "Esse código não está certo.",
     "expiredCode": "Esse código expirou. Envie um novo.",
     "tooMany": "Muitas tentativas. Tente mais tarde.",
-    "notEnabled": "O login por telefone ainda não está ativado. Ative Phone no Firebase Authentication.",
+    "notEnabled": "Agora não foi possível enviar um código para esse número. Tente mais tarde ou fale com o suporte.",
     "captcha": "Não deu para verificar o aparelho. Tente de novo.",
     "network": "Confira sua conexão e tente de novo.",
     "disabled": "Esta conta está desativada.",
     "permission": "Você entrou, mas o servidor ainda bloqueia o perfil. Tente daqui a pouco.",
     "generic": "Não foi possível continuar. Tente de novo.",
     "sendCodeFirst": "Envie um código primeiro.",
-    "deviceCheck": "Não foi possível verificar este aparelho."
+    "deviceCheck": "Não foi possível verificar este aparelho.",
+    "smsTimeout": "A verificação demorou demais. Confira o número e tente de novo."
   },
   "nearby": {
     "searchPlaceholder": "Café, bar, parque…",
@@ -175,14 +176,14 @@
     "holdHint": "Aperte a chama e deslize para cima",
     "aVenue": "um lugar",
     "rateLimitedTitle": "Tente daqui a pouco",
-    "rateLimitedBody": "O Apple Maps pediu para a gente ir mais devagar.",
+    "rateLimitedBody": "A busca de locais está sobrecarregada. Tente de novo em instantes.",
     "emptyTitle": "Nenhum lugar tão perto",
     "emptyBody": "Busque o café ou bar pelo nome, ou chegue um pouco mais perto e puxe para atualizar.",
     "searchOffline": "A busca não está conectada"
   },
   "location": {
     "title": "Encontre onde você está",
-    "body": "Usado só para te ligar a um lugar.",
+    "body": "Para encontrar locais, enviamos coordenadas arredondadas e sua busca à Netlify e à Serper. O celular confere a distância ao ativar o Shyne.",
     "allow": "Permitir localização",
     "openSettings": "Abrir ajustes",
     "needed": "A localização é necessária para saber em qual lugar você está.",
@@ -201,13 +202,15 @@
     "shyInToSee": "Quem está aqui?",
     "shyInToSeeBody": "Faça Shyne para aparecer e ver quem está neste lugar.",
     "shyInToSeeHint": "Deslize a chama abaixo",
+    "refreshFailed": "Não foi possível verificar quem está aqui.",
     "justYou": "Só você por enquanto",
-    "justYouBody": "Fique em Shyne — quando outra pessoa acender aqui, ela aparece e você recebe um aviso se estiver ativo. Convide um amigo a abrir o ShyText neste lugar.",
+    "justYouBody": "Você vai ver outras pessoas quando elas também ativarem o Shyne aqui. Se estiver com um amigo, convide-o a ativar o Shyne neste local.",
     "demoPerson": "Esta é uma pessoa de demonstração. Faça Shyne você para enviar um ShyText de verdade.",
     "sent": "Enviado — eles decidem em Chats. Você recebe aviso se aceitarem.",
     "sendTo": "Enviar um ShyText para {{name}}?",
     "writeOwn": "Escrever o meu…",
     "helloPlaceholder": "Escreva um oi curto…",
+    "chooseSuggestion": "Escolher uma sugestão",
     "notNow": "Agora não",
     "alreadySent": "Aguardando",
     "alreadySentA11y": "Aguardando {{name}} aceitar — veja Chats",
@@ -311,7 +314,7 @@
   },
   "privacy": {
     "p1": "Sua localização exata nunca é mostrada para outras pessoas.",
-    "p2": "A localização só é usada em primeiro plano para sugerir um lugar, e para Shy Out se você reabrir o app a mais de 100 metros.",
+    "p2": "Com o app aberto, a busca de locais envia coordenadas arredondadas e termos de busca à Netlify e à Serper. Seu celular confere a distância ao ativar o Shyne e pode encerrá-lo se você reabrir o app longe do local.",
     "p3": "Estar num lugar nunca te deixa visível. Você faz Shyne de propósito.",
     "p4": "Só aparecem pessoas que fizeram Shyne no mesmo lugar — e só depois que você também fizer.",
     "p5": "A gente nunca mostra quantas pessoas silenciosas estão por perto.",

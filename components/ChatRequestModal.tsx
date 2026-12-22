@@ -30,7 +30,8 @@ export function ChatRequestModal({
 }) {
   const { t } = useTranslation();
   const [intro, setIntro] = useState('');
-  const [writeOwn, setWriteOwn] = useState(false);
+  const [suggested, setSuggested] = useState<{ text: string; key: string } | null>(null);
+  const [compose, setCompose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const replies = icebreakersFor(vibe ?? 'chat');
@@ -38,24 +39,50 @@ export function ChatRequestModal({
   useEffect(() => {
     if (visible) {
       setIntro('');
-      setWriteOwn(false);
+      setSuggested(null);
+      setCompose(false);
       setError(null);
       setBusy(false);
     }
   }, [visible]);
 
-  const send = async (text?: string, introKey?: string) => {
+  const send = async () => {
+    const text = intro.trim();
+    const introKey = suggested && text === suggested.text ? suggested.key : undefined;
     setBusy(true);
     setError(null);
     try {
-      await onSend(text?.trim() || undefined, introKey);
+      await onSend(text || undefined, introKey);
       setIntro('');
+      setSuggested(null);
       onClose();
     } catch (err) {
       setError(userFacingError(err, t('errors.couldNotSend')));
     } finally {
       setBusy(false);
     }
+  };
+
+  const openSuggestion = (reply: string, index: number) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setIntro(reply);
+    setSuggested({ text: reply, key: icebreakerKeyFor(vibe ?? 'chat', index) });
+    setCompose(true);
+    setError(null);
+  };
+
+  const openWriteOwn = () => {
+    setIntro('');
+    setSuggested(null);
+    setCompose(true);
+    setError(null);
+  };
+
+  const backToSuggestions = () => {
+    setIntro('');
+    setSuggested(null);
+    setCompose(false);
+    setError(null);
   };
 
   return (
@@ -67,16 +94,13 @@ export function ChatRequestModal({
           <Text style={[type.title, { color: theme.text }]}>{t('venue.sendTo', { name })}</Text>
           {message ? <Text style={[type.body, { color: theme.muted }]}>“{message}”</Text> : null}
 
-          {!writeOwn ? (
+          {!compose ? (
             <View style={styles.chips}>
               {replies.map((reply, index) => (
                 <PressScale
                   key={reply}
                   disabled={busy}
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    void send(reply, icebreakerKeyFor(vibe ?? 'chat', index));
-                  }}
+                  onPress={() => openSuggestion(reply, index)}
                   style={[styles.chip, { backgroundColor: theme.bg }]}
                 >
                   <Text style={[type.headline, { color: theme.text }]}>{reply}</Text>
@@ -84,7 +108,7 @@ export function ChatRequestModal({
               ))}
               <PressScale
                 disabled={busy}
-                onPress={() => setWriteOwn(true)}
+                onPress={openWriteOwn}
                 style={[styles.chip, { backgroundColor: theme.accentSoft }]}
               >
                 <Text style={[type.headline, { color: theme.accent }]}>{t('venue.writeOwn')}</Text>
@@ -94,16 +118,24 @@ export function ChatRequestModal({
             <>
               <TextInput
                 value={intro}
-                onChangeText={setIntro}
+                onChangeText={(value) => {
+                  setIntro(value);
+                  if (suggested && value !== suggested.text) setSuggested(null);
+                }}
                 maxLength={MAX_MESSAGE_LENGTH}
                 placeholder={t('venue.helloPlaceholder')}
                 placeholderTextColor={theme.quiet}
                 autoFocus
                 returnKeyType="send"
-                onSubmitEditing={() => send(intro)}
+                onSubmitEditing={() => {
+                  if (!busy) void send();
+                }}
                 style={[styles.input, { color: theme.text, backgroundColor: theme.bg }]}
               />
-              <PrimaryButton title={t('common.send')} theme={theme} loading={busy} onPress={() => send(intro)} />
+              <PrimaryButton title={t('common.send')} theme={theme} loading={busy} onPress={() => void send()} />
+              <Pressable onPress={backToSuggestions} style={styles.cancel} accessibilityRole="button">
+                <Text style={[type.headline, { color: theme.muted }]}>{t('venue.chooseSuggestion')}</Text>
+              </Pressable>
             </>
           )}
           {error ? <Text style={{ color: theme.danger }}>{error}</Text> : null}

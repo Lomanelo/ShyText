@@ -12,6 +12,7 @@ import Animated, {
 import { motion, radius, space, Theme, type } from '../theme';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useTranslation } from 'react-i18next';
+import { digitsOnly } from '../utils/phone';
 
 type Props = {
   value: string;
@@ -77,7 +78,7 @@ export function OtpSlots({ value, onChange, theme, onComplete, autoFocus = true 
   const input = useRef<TextInput>(null);
   const reduce = useReduceMotion();
   const { t } = useTranslation();
-  const digits = value.replace(/\D/g, '').slice(0, 6).split('');
+  const digits = digitsOnly(value).slice(0, 6);
 
   useEffect(() => {
     if (autoFocus) {
@@ -100,9 +101,11 @@ export function OtpSlots({ value, onChange, theme, onComplete, autoFocus = true 
       </View>
       <TextInput
         ref={input}
-        value={value.replace(/\D/g, '').slice(0, 6)}
+        value={digits}
         onChangeText={(raw) => {
-          const next = raw.replace(/\D/g, '').slice(0, 6);
+          // Normalize before limiting so a pasted “١٢٣ ٤٥٦” keeps all six digits.
+          const next = digitsOnly(raw);
+          if (next.length > 6) return;
           onChange(next);
           if (next.length === 6) onComplete?.(next);
         }}
@@ -111,7 +114,6 @@ export function OtpSlots({ value, onChange, theme, onComplete, autoFocus = true 
         textContentType="oneTimeCode"
         importantForAutofill="yes"
         autoFocus={autoFocus}
-        maxLength={6}
         caretHidden
         style={styles.overlay}
         accessibilityLabel={t('auth.enterCode')}

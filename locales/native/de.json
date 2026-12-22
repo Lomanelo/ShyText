@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "ShyText",
-    "NSLocationWhenInUseUsageDescription": "ShyText nutzt deinen Standort nur, um den Ort zu erkennen, an dem du gerade bist. Dein genauer Standort wird anderen nie gezeigt.",
+    "NSLocationWhenInUseUsageDescription": "ShyText sendet gerundete Koordinaten an Netlify und Serper, um Orte in der Nähe zu finden. Dein Gerät prüft die Entfernung beim Check-in und beim erneuten Öffnen der App.",
     "NSPhotoLibraryUsageDescription": "ShyText braucht Zugriff auf deine Fotos, damit du ein Profilfoto hochladen kannst.",
     "NSCameraUsageDescription": "ShyText braucht Zugriff auf deine Kamera, damit du ein Profilfoto machen kannst."
   },

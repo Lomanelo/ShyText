@@ -55,6 +55,10 @@
         "appleId": "voxetik@gmail.com",
         "ascAppId": "6745570237",
         "appleTeamId": "5ZFG6BQDFL"
+      },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "completed"
       }
     }
   }

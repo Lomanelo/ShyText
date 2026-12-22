@@ -1,13 +1,23 @@
 import { Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
-import { widgetsDirectory } from 'expo-widgets';
 
 /** Bump when the asset changes so devices re-copy into the App Group. */
 const LOGO_FILE = 'shyne-live-flame-v7.png';
 
 let cachedUri: string | undefined;
 let seeding: Promise<string | undefined> | null = null;
+
+/** Lazy — top-level `import { widgetsDirectory }` loads ExpoWidgets and can crash launch. */
+function readWidgetsDirectory(): string | undefined {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expo-widgets') as { widgetsDirectory?: string | null };
+    return mod.widgetsDirectory || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Copy the transparent flame-lit mark into the App Group widgets directory.
@@ -20,7 +30,7 @@ export async function ensureShyneLiveLogoUri(): Promise<string | undefined> {
 
   seeding = (async () => {
     try {
-      const dir = widgetsDirectory as string | null | undefined;
+      const dir = readWidgetsDirectory();
       if (!dir) {
         if (__DEV__) console.warn('[ShyneLiveActivity] widgetsDirectory missing');
         return undefined;

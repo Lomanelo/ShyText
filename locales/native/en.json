@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "ShyText",
-    "NSLocationWhenInUseUsageDescription": "ShyText uses your location only to identify the place you're currently visiting. Your exact location is never shown to other users.",
+    "NSLocationWhenInUseUsageDescription": "ShyText sends rounded coordinates to Netlify and Serper to find nearby venues. Your phone checks your distance at check-in and when you reopen the app.",
     "NSPhotoLibraryUsageDescription": "ShyText needs access to your photos so you can upload a profile picture.",
     "NSCameraUsageDescription": "ShyText needs access to your camera so you can take a profile picture."
   },

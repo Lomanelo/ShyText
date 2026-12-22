@@ -3,7 +3,18 @@ import type { ApplicationVerifier } from 'firebase/auth';
 import { createBrowserRecaptchaVerifier } from './phone-recaptcha';
 import { sendPhoneVerification as sendJsPhoneVerification } from './auth';
 
-function isNativeModuleMissing(err: unknown): boolean {
+/** Stop waiting for a native response. A timeout is not proof that no SMS was sent. */
+const NATIVE_PHONE_TIMEOUT_MS = 45_000;
+
+function canUseBrowserVerifier(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  if (code?.startsWith('auth/')) {
+    return (
+      code === 'auth/invalid-app-credential' ||
+      code === 'auth/missing-app-credential' ||
+      code === 'auth/missing-client-identifier'
+    );
+  }
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return (
     msg.includes('Native module') ||
@@ -31,36 +42,8 @@ export async function clearNativePhoneAuth(): Promise<void> {
 }
 
 /**
- * Ask iOS for an APNs device token before phone verify.
- * Firebase Auth uses silent push for app verification; without a token it falls back to reCAPTCHA
- * and SMS shows myshytext.firebaseapp.com instead of "ShyText".
- */
-async function ensureRemoteNotificationsReady(): Promise<void> {
-  if (Platform.OS !== 'ios') return;
-  try {
-    const Notifications = await import('expo-notifications');
-    await Notifications.getPermissionsAsync().then(async (current) => {
-      if (current.status !== 'granted') {
-        await Notifications.requestPermissionsAsync();
-      }
-    });
-    // Device token registration (not Expo push token) — Auth needs APNs.
-    await Notifications.getDevicePushTokenAsync();
-  } catch (err) {
-    if (__DEV__) {
-      console.warn('[phone] Could not register for remote notifications', err);
-    }
-  }
-}
-
-/**
  * Native Firebase Auth phone verification (APNs on iOS / Play Integrity on Android).
  * Returns a verificationId that the JS SDK can confirm with PhoneAuthProvider.credential.
- *
- * Browser reCAPTCHA is only used when the native module is missing (old binary / web).
- * If native verify runs but APNs is misconfigured, Firebase itself falls back to reCAPTCHA
- * and SMS will still say myshytext.firebaseapp.com — fix by uploading an APNs key in Firebase
- * Console → Project settings → Cloud Messaging.
  */
 export async function sendPhoneCodeNativeFirst(
   phoneNumber: string,
@@ -70,24 +53,37 @@ export async function sendPhoneCodeNativeFirst(
     return sendJsPhoneVerification(phoneNumber, browserVerifier);
   }
 
+  if (Platform.OS === 'ios') {
+    // Silent verification doesn't require permission for visible alerts. Don't block
+    // the SDK's own verification / reCAPTCHA flow on APNs registration.
+    void import('expo-notifications')
+      .then(({ getDevicePushTokenAsync }) => getDevicePushTokenAsync())
+      .catch(() => undefined);
+  }
+
   try {
     // Stale native sessions after JS-only logout break the next verifyPhoneNumber.
     await clearNativePhoneAuth();
-    await ensureRemoteNotificationsReady();
     const { getAuth, verifyPhoneNumber } = await import('@react-native-firebase/auth');
     const listener = verifyPhoneNumber(getAuth(), phoneNumber);
     const verificationId = await new Promise<string>((resolve, reject) => {
       let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const fail = (error: unknown) => {
         if (settled) return;
         settled = true;
+        if (timer) clearTimeout(timer);
         reject(error);
       };
       const ok = (id: string) => {
         if (settled) return;
         settled = true;
+        if (timer) clearTimeout(timer);
         resolve(id);
       };
+      timer = setTimeout(() => {
+        fail(new Error('phone-verify-timeout'));
+      }, NATIVE_PHONE_TIMEOUT_MS);
       listener.on(
         'state_changed',
         (snapshot) => {
@@ -110,14 +106,11 @@ export async function sendPhoneCodeNativeFirst(
     return verificationId;
   } catch (err) {
     await clearNativePhoneAuth().catch(() => undefined);
-    if (isNativeModuleMissing(err)) {
-      if (__DEV__) {
-        console.warn('[phone] Native module missing, falling back to reCAPTCHA', err);
-      }
+    // Only retry known pre-send failures. A late native reply must not trigger a
+    // second SMS or replace a valid verification session with a second one.
+    if (canUseBrowserVerifier(err)) {
       return sendJsPhoneVerification(phoneNumber, browserVerifier);
     }
-    // Do not open the browser verifier here — that always brands SMS as firebaseapp.com.
-    // Surface the native failure so APNs / console misconfig is obvious.
     throw err;
   }
 }

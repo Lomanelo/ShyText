@@ -1,5 +1,5 @@
 import { Venue, VenueCandidate, PlacesProvider, PlacesRequestError } from '../types/venue';
-import { distanceBetween, pickClosest } from '../utils/geo';
+import { distanceBetween, nearbyForPosition, pickClosest, venueSearchRequest } from '../utils/venue-search';
 import { isDevToolsEnabled, DEFAULT_PLACES_PROXY_URL } from '../utils/config';
 import { DEMO_VENUES } from './mockData';
 import i18n from '../i18n';
@@ -8,30 +8,14 @@ import { languageTagOf } from '../i18n/languages';
 export const PADDYS_CORNER_ID = 'demo-paddys-corner';
 
 const CACHE_TTL_MS = 45 * 1000;
-const MOVE_THRESHOLD_M = 20;
 
 type CacheEntry = {
-  latitude: number;
-  longitude: number;
-  query: string;
+  key: string;
   at: number;
   venues: VenueCandidate[];
 };
 
 let cache: CacheEntry | null = null;
-
-function cacheHit(latitude: number, longitude: number, query: string) {
-  if (!cache || cache.query !== query) return null;
-  if (Date.now() - cache.at > CACHE_TTL_MS) return null;
-  if (distanceBetween(latitude, longitude, cache.latitude, cache.longitude) > MOVE_THRESHOLD_M) {
-    return null;
-  }
-  return cache.venues;
-}
-
-function remember(latitude: number, longitude: number, query: string, venues: VenueCandidate[]) {
-  cache = { latitude, longitude, query, at: Date.now(), venues };
-}
 
 class DemoPlacesProvider implements PlacesProvider {
   async getNearbyVenues(latitude: number, longitude: number): Promise<VenueCandidate[]> {
@@ -64,21 +48,25 @@ class PlacesProxyProvider implements PlacesProvider {
   constructor(private endpoint: string) {}
 
   private async request(latitude: number, longitude: number, query?: string) {
-    const cached = cacheHit(latitude, longitude, query ?? '');
-    if (cached) return cached;
+    const body = venueSearchRequest({
+      lat: latitude,
+      lng: longitude,
+      lang: languageTagOf(i18n.language),
+      q: query,
+    });
+    if (!body) throw new PlacesRequestError(i18n.t('location.unavailable'), 400);
+    const key = body.q ? null : `${body.lat}:${body.lng}:${body.lang}`;
+    if (cache && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
+      return nearbyForPosition(cache.venues, latitude, longitude);
+    }
 
-    const url = new URL(this.endpoint);
-    url.searchParams.set('lat', String(latitude));
-    url.searchParams.set('lng', String(longitude));
-    url.searchParams.set('lang', languageTagOf(i18n.language));
-    if (query) url.searchParams.set('q', query);
-
-    const { authedGet } = await import('./api');
+    // Never put the device fix or search terms in a URL, including on retry.
+    const { authedPostResponse } = await import('./api');
     let response: Response;
     try {
-      response = await authedGet(url.toString());
+      response = await authedPostResponse(this.endpoint, body);
     } catch {
-      throw new PlacesRequestError(i18n.t('errors.signInFirst'), 401, 'places_auth');
+      throw new PlacesRequestError(i18n.t('errors.placesLoad'), 0, 'places_request');
     }
     if (response.status === 429) {
       throw new PlacesRequestError(i18n.t('errors.placesBusy'), 429, 'rate_limited');
@@ -93,25 +81,22 @@ class PlacesProxyProvider implements PlacesProvider {
     if (!Array.isArray(payload)) {
       throw new PlacesRequestError(payload.error || i18n.t('errors.placesLoad'));
     }
-    const venues = pickClosest(
-      payload
-        .filter(
-          (item) =>
-            item &&
-            (item.provider === 'serper' || item.provider === 'google' || item.provider === 'apple') &&
-            typeof item.providerPlaceId === 'string' &&
-            typeof item.name === 'string' &&
-            Number.isFinite(item.latitude) &&
-            Number.isFinite(item.longitude)
-        )
-        .map((item) => ({
-          ...item,
-          imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : undefined,
-          distanceMeters: distanceBetween(latitude, longitude, item.latitude, item.longitude),
-        }))
-    );
-    remember(latitude, longitude, query ?? '', venues);
-    return venues;
+    const venues = payload
+      .filter(
+        (item) =>
+          item &&
+          (item.provider === 'serper' || item.provider === 'google' || item.provider === 'apple') &&
+          typeof item.providerPlaceId === 'string' &&
+          typeof item.name === 'string' &&
+          Number.isFinite(item.latitude) &&
+          Number.isFinite(item.longitude)
+      )
+      .map((item) => ({
+        ...item,
+        imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : undefined,
+      }));
+    if (key) cache = { key, at: Date.now(), venues };
+    return nearbyForPosition(venues, latitude, longitude);
   }
 
   async getNearbyVenues(latitude: number, longitude: number) {

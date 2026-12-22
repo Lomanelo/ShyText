@@ -1,10 +1,7 @@
-import { distanceBetween } from './geo';
+import { distanceBetween, SEARCH_RADIUS_METERS } from '../../../utils/venue-search';
 
 const MAPS_URL = 'https://google.serper.dev/maps';
 const IMAGES_URL = 'https://google.serper.dev/images';
-const MAX_DISTANCE_M = 100;
-const MAX_RESULTS = 8;
-const CLUSTER_METERS = 22;
 const NEARBY_QUERIES = ['cafe', 'bar', 'restaurant', 'pub', 'park', 'hotel'] as const;
 
 export type VenueCandidate = {
@@ -83,15 +80,15 @@ function placeIdOf(place: SerperPlace) {
   return place.placeId?.trim() || place.cid?.trim() || place.fid?.trim() || '';
 }
 
-function normalizePlace(place: SerperPlace, userLat: number, userLon: number): VenueCandidate | null {
+function normalizePlace(place: SerperPlace, centerLat: number, centerLng: number): VenueCandidate | null {
   const name = place.title?.trim();
   const latitude = place.latitude;
   const longitude = place.longitude;
   const providerPlaceId = placeIdOf(place);
   if (!name || latitude == null || longitude == null || !providerPlaceId) return null;
 
-  const distanceMeters = Math.round(distanceBetween(userLat, userLon, latitude, longitude));
-  if (distanceMeters > MAX_DISTANCE_M) return null;
+  const distanceMeters = distanceBetween(centerLat, centerLng, latitude, longitude);
+  if (!Number.isFinite(distanceMeters) || distanceMeters > SEARCH_RADIUS_METERS) return null;
 
   return {
     provider: 'serper',
@@ -106,7 +103,7 @@ function normalizePlace(place: SerperPlace, userLat: number, userLon: number): V
   };
 }
 
-function clusterAndRank(venues: VenueCandidate[]) {
+function deduplicatePlaces(venues: VenueCandidate[]) {
   const byId = new Map<string, VenueCandidate>();
   for (const venue of venues) {
     const existing = byId.get(venue.providerPlaceId);
@@ -115,17 +112,9 @@ function clusterAndRank(venues: VenueCandidate[]) {
     }
   }
 
-  const ranked = [...byId.values()].sort((a, b) => a.distanceMeters - b.distanceMeters);
-  const kept: VenueCandidate[] = [];
-  for (const venue of ranked) {
-    const duplicate = kept.some(
-      (item) => distanceBetween(item.latitude, item.longitude, venue.latitude, venue.longitude) <= CLUSTER_METERS
-    );
-    if (duplicate) continue;
-    kept.push(venue);
-    if (kept.length >= MAX_RESULTS) break;
-  }
-  return kept;
+  // A venue far from the rounded center can be the nearest one to the actual
+  // device. Cluster and limit only once the real distances are known.
+  return [...byId.values()];
 }
 
 async function serperPost(url: string, body: unknown) {
@@ -186,7 +175,7 @@ export async function searchSerperVenues(
     .map((place) => normalizePlace(place, latitude, longitude))
     .filter((item): item is VenueCandidate => item != null);
 
-  return clusterAndRank(venues);
+  return deduplicatePlaces(venues);
 }
 
 export async function searchSerperVenueImage(query: string, lang = 'en-US'): Promise<string | null> {

@@ -8,6 +8,7 @@
     "saving": "Sichern",
     "search": "Suchen",
     "retry": "Nochmal",
+    "couldNotStart": "ShyText konnte nicht starten.",
     "dismiss": "Schließen",
     "more": "Mehr",
     "send": "Senden",
@@ -56,14 +57,15 @@
   },
   "auth": {
     "welcomeBack": "Schön, dich zu sehen",
-    "welcomeBackBody": "Nimm die Nummer von deinem Konto.",
+    "welcomeBackBody": "Nimm die Telefonnummer deines Kontos. Google nutzt sie für die SMS-Bestätigung und zum Schutz vor Spam.",
     "whatsNumber": "Wie ist deine Nummer?",
-    "whatsNumberBody": "Wir schicken einen Code. Niemand sonst sieht diese Nummer.",
+    "whatsNumberBody": "Google nutzt deine Nummer für die SMS-Bestätigung und zum Schutz vor Spam. Andere Nutzer sehen sie nicht.",
     "newHere": "Zum ersten Mal hier?",
     "createAccount": "Konto erstellen",
     "alreadyHave": "Schon ein Konto?",
     "signIn": "Anmelden",
     "enterCode": "Code eingeben",
+    "sendTo": "Code an {{phone}} senden",
     "sentTo": "Gesendet an {{phone}}",
     "phone": "Telefon",
     "countryCode": "Ländervorwahl",
@@ -88,7 +90,7 @@
     "day": "Tag",
     "month": "Monat",
     "year": "Jahr",
-    "ageError": "Du musst mindestens 18 sein.",
+    "ageError": "Gib ein gültiges Geburtsdatum ein. Du musst mindestens 18 Jahre alt sein.",
     "agePreview": "Du bist berechtigt.",
     "genderTitle": "Wie identifizierst du dich?",
     "male": "Mann",
@@ -132,18 +134,16 @@
       },
       "email": {
         "title": "Wie lautet deine E-Mail?",
-        "body": "Für Konto-Wiederherstellung und wichtige Updates."
+        "body": "Freiwillig und privat. Du meldest dich mit deiner Telefonnummer an."
       },
       "city": {
         "title": "Wo bist du zu Hause?",
-        "body": "Bestätige den Vorschlag oder wähle eine andere Stadt. Privat."
+        "body": "Freiwillig und privat. Wähle eine Stadt oder überspringe diesen Schritt. Das startet keinen Shyne."
       }
     },
-    "legalByContinuing": "Mit dem Fortfahren stimmst du den",
+    "legalByContinuing": "Wenn du fortfährst, bestätigst du, dass du mindestens 18 Jahre alt bist, und stimmst den",
     "legalAnd": "und der",
     "legalPeriod": " zu.",
-    "detectingCity": "Stadt wird erkannt…",
-    "suggestedCity": "Vorschlag: {{city}}",
     "gender": {
       "man": "Mann",
       "woman": "Frau",
@@ -158,14 +158,15 @@
     "invalidCode": "Der Code stimmt nicht.",
     "expiredCode": "Der Code ist abgelaufen. Schick einen neuen.",
     "tooMany": "Zu viele Versuche. Versuch’s später.",
-    "notEnabled": "Die Telefon-Anmeldung ist noch nicht an. Aktiviere Phone in Firebase Authentication.",
+    "notEnabled": "Wir können gerade keinen Code an diese Nummer senden. Versuche es später oder kontaktiere den Support.",
     "captcha": "Geräteprüfung fehlgeschlagen. Versuch’s nochmal.",
     "network": "Prüf deine Verbindung und versuch’s nochmal.",
     "disabled": "Dieses Konto ist deaktiviert.",
     "permission": "Angemeldet, aber der Server blockiert noch den Profilzugriff. Versuch’s gleich nochmal.",
     "generic": "Weiter geht’s gerade nicht. Versuch’s nochmal.",
     "sendCodeFirst": "Schick zuerst einen Code.",
-    "deviceCheck": "Dieses Gerät konnte nicht bestätigt werden."
+    "deviceCheck": "Dieses Gerät konnte nicht bestätigt werden.",
+    "smsTimeout": "Die Bestätigung hat zu lange gedauert. Prüfe die Nummer und versuche es erneut."
   },
   "nearby": {
     "searchPlaceholder": "Café, Bar, Park…",
@@ -175,14 +176,14 @@
     "holdHint": "Flamme drücken, dann nach oben wischen",
     "aVenue": "einem Ort",
     "rateLimitedTitle": "Gleich nochmal versuchen",
-    "rateLimitedBody": "Apple Maps hat uns gebeten, langsamer zu machen.",
+    "rateLimitedBody": "Die Ortssuche ist ausgelastet. Versuch es gleich noch einmal.",
     "emptyTitle": "Keine Orte so nah",
     "emptyBody": "Suche Café oder Bar nach Namen, oder geh etwas näher und zieh zum Aktualisieren.",
     "searchOffline": "Suche ist nicht verbunden"
   },
   "location": {
     "title": "Finde, wo du bist",
-    "body": "Nur, um dich einem Ort zuzuordnen.",
+    "body": "Für die Ortssuche senden wir gerundete Koordinaten und deine Suchanfrage an Netlify und Serper. Dein Gerät prüft beim Shyne die Entfernung.",
     "allow": "Standort erlauben",
     "openSettings": "Einstellungen öffnen",
     "needed": "Der Standort wird gebraucht, um zu prüfen, an welchem Ort du bist.",
@@ -201,13 +202,15 @@
     "shyInToSee": "Wer ist hier?",
     "shyInToSeeBody": "Mach Shyne, um sichtbar zu werden und zu sehen, wer hier ist.",
     "shyInToSeeHint": "Flamme unten wischen",
+    "refreshFailed": "Wir konnten nicht prüfen, wer hier ist.",
     "justYou": "Nur du — vorerst",
-    "justYouBody": "Bleib im Shyne — wenn jemand anderes hier aufleuchtet, erscheint die Person und du bekommst einen Ping, falls aktiv. Bitte einen Freund, ShyText hier zu öffnen.",
+    "justYouBody": "Du siehst andere, sobald sie hier auch Shyne aktivieren. Wenn du mit Freunden hier bist, lade sie dazu ein.",
     "demoPerson": "Das ist eine Demo-Person. Mach Shyne, um einen echten ShyText zu schicken.",
     "sent": "Gesendet — sie entscheiden in Chats. Du wirst benachrichtigt, wenn sie annehmen.",
     "sendTo": "ShyText an {{name}} senden?",
     "writeOwn": "Selber schreiben…",
     "helloPlaceholder": "Schreib ein kurzes Hi…",
+    "chooseSuggestion": "Vorschlag wählen",
     "notNow": "Jetzt nicht",
     "alreadySent": "Warten",
     "alreadySentA11y": "Warte auf Annahme von {{name}} — öffne Chats",
@@ -311,7 +314,7 @@
   },
   "privacy": {
     "p1": "Dein genauer Standort wird anderen nie gezeigt.",
-    "p2": "Der Standort wird nur im Vordergrund genutzt, um einen Ort vorzuschlagen, und für Shy Out, wenn du die App mehr als 100 Meter entfernt wieder öffnest.",
+    "p2": "Bei geöffneter App sendet die Ortssuche gerundete Koordinaten und Suchbegriffe an Netlify und Serper. Dein Gerät prüft beim Shyne die Entfernung und kann deinen Shyne beenden, wenn du die App weit entfernt vom Ort wieder öffnest.",
     "p3": "An einem Ort zu sein macht dich nie sichtbar. Du machst absichtlich Shyne.",
     "p4": "Nur Leute, die am selben Ort Shyne gemacht haben, erscheinen — und erst, nachdem du auch Shyne gemacht hast.",
     "p5": "Wir zeigen nie, wie viele stille Leute in der Nähe sind.",

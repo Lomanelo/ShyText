@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { getUserProfile, confirmPhoneVerification } from '../services/auth';
 import { createBrowserRecaptchaVerifier } from '../services/phone-recaptcha';
 import { sendPhoneCodeNativeFirst } from '../services/phone-native';
+import { isValidE164 } from '../utils/phone';
 import { userFacingError } from '../utils/userError';
 import i18n from '../i18n';
 
@@ -37,11 +38,20 @@ export function usePhoneAuth() {
 
   useEffect(() => {
     if (resendAt <= Date.now()) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
+    const id = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= resendAt) clearInterval(id);
+    }, 500);
     return () => clearInterval(id);
   }, [resendAt]);
 
   const sendCode = async (phone: string) => {
+    if (loading || (step === 'code' && Date.now() < resendAt)) return;
+    if (!isValidE164(phone)) {
+      setError(i18n.t('authErrors.invalidPhone'));
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -49,7 +59,9 @@ export function usePhoneAuth() {
       setVerificationId(id);
       setE164(phone);
       setStep('code');
-      setResendAt(Date.now() + RESEND_MS);
+      const sentAt = Date.now();
+      setNow(sentAt);
+      setResendAt(sentAt + RESEND_MS);
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

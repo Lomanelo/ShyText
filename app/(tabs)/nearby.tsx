@@ -10,13 +10,12 @@ import { Skeleton } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { HintBanner } from '../../components/HintBanner';
 import { radius, space, type, useTheme } from '../../theme';
-import { useLocation } from '../../hooks/useLocation';
+import { useLocation, type LocationOptions } from '../../hooks/useLocation';
 import { useAuth } from '../../hooks/useAuth';
 import { useCurrentVenue } from '../../hooks/useCurrentVenue';
 import { ensureUserProfile } from '../../services/auth';
 import { candidateListKey, getPlacesProvider, isPlacesConfigured } from '../../services/places';
 import {
-  countActiveCheckIns,
   ensureInternalVenue,
   findVenuesByProviderPlaceIds,
   toVenue,
@@ -28,7 +27,6 @@ import { prefetchVenueImages } from '../../services/warmAssets';
 import { isPendingShyne, setPendingShyneError } from '../../services/pendingShyne';
 import { HOW_IT_WORKS_SEEN_KEY } from '../../utils/walkthrough';
 import { PlacesRequestError, Venue, VenueCandidate } from '../../types/venue';
-import { distanceBetween, pickClosest } from '../../utils/geo';
 import { useTranslation } from 'react-i18next';
 
 const SHY_IN_HINT_KEY = 'shytext.hint.shyIn';
@@ -50,39 +48,10 @@ async function hydrate(candidates: VenueCandidate[]): Promise<Venue[]> {
   return candidates.map((candidate) => toVenue(candidate, existing.get(candidate.providerPlaceId)?.id));
 }
 
-async function attachCounts(venues: Venue[]): Promise<Venue[]> {
-  return Promise.all(
-    venues.map(async (venue) => {
-      const countable =
-        !venue.id.startsWith('apple:') &&
-        !venue.id.startsWith('google:') &&
-        !venue.id.startsWith('serper:') &&
-        !venue.id.startsWith('pending:');
-      return {
-        ...venue,
-        activeCount: countable ? await countActiveCheckIns(venue.id) : 0,
-      };
-    })
-  );
-}
-
-function rankVenues(venues: Venue[], latitude: number, longitude: number) {
-  return pickClosest(
-    venues.map((venue) => ({
-      ...venue,
-      distanceMeters:
-        venue.distanceMeters ??
-        (venue.latitude != null && venue.longitude != null
-          ? distanceBetween(latitude, longitude, venue.latitude, venue.longitude)
-          : 9999),
-    }))
-  );
-}
-
 export default function NearbyScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { coords, status, error: locationError, busy, refresh } = useLocation();
+  const { status, error: locationError, busy, refresh } = useLocation();
   const { profile, refreshProfile, user } = useAuth();
   const current = useCurrentVenue();
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -96,13 +65,14 @@ export default function NearbyScreen() {
   const liveCheckIn = current.checkIn && !current.expired ? current.checkIn : null;
 
   const load = useCallback(
-    async (search?: string, relock = false) => {
+    async (search?: string, options?: LocationOptions) => {
       setLoading(true);
       setError(null);
       setRateLimited(false);
       try {
-        const next = await refresh(relock);
+        const next = await refresh(options);
         if (!next) {
+          setVenues([]);
           setLoading(false);
           return;
         }
@@ -120,15 +90,11 @@ export default function NearbyScreen() {
             throw err;
           }
         }
-        const listed = rankVenues(await hydrate(candidates), next.latitude, next.longitude);
+        // Places are already ranked on device. Preview never needs other guests' check-ins.
+        const listed = await hydrate(candidates);
         setVenues(listed);
         prefetchVenueImages(listed.map((v) => buildVenueImageUrl(v)));
         setLoading(false);
-        void attachCounts(listed)
-          .then((withCounts) => {
-            setVenues(rankVenues(withCounts, next.latitude, next.longitude));
-          })
-          .catch(() => undefined);
       } catch (err) {
         setError(userFacingError(err, t('errors.couldNotLoadVenues')));
         setLoading(false);
@@ -138,7 +104,8 @@ export default function NearbyScreen() {
   );
 
   useEffect(() => {
-    load();
+    // Let someone read the location disclosure before the system permission prompt.
+    void load(undefined, { prompt: false });
   }, [load]);
 
   useEffect(() => {
@@ -199,7 +166,8 @@ export default function NearbyScreen() {
       const avatarUrl = liveProfile?.avatarUrl ?? user?.photoURL ?? undefined;
       const age = liveProfile?.age;
 
-      // Paint the venue fully Shyned; finish check-in with the last known fix (no GPS wait).
+      const coords = await refresh();
+      if (!coords) return;
       current.beginShyne(withImage, {
         displayName,
         avatarUrl,
@@ -210,7 +178,7 @@ export default function NearbyScreen() {
         params: { venueId: withImage.id, mode: 'shyne' },
       });
       void current
-        .checkInHere(withImage, coords?.latitude, coords?.longitude, {
+        .checkInHere(withImage, coords.latitude, coords.longitude, {
           displayName,
           avatarUrl,
           age,
@@ -227,7 +195,7 @@ export default function NearbyScreen() {
     }
   };
 
-  if (!coords && status !== 'granted' && !venues.length) {
+  if (status !== 'granted') {
     return (
       <Screen theme={theme} inset={false}>
         <LocationPermission theme={theme} error={locationError} busy={busy} onAllow={() => load()} />
@@ -243,7 +211,7 @@ export default function NearbyScreen() {
         contentContainerStyle={[styles.content, !loading && venues.length === 0 ? styles.contentEmpty : null]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(query || undefined, true)} tintColor={theme.accent} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(query || undefined, { force: true })} tintColor={theme.accent} />}
       >
         <View style={[styles.searchWrap, { backgroundColor: theme.card }]}>
           <Ionicons name="search" size={18} color={theme.quiet} />
@@ -312,7 +280,7 @@ export default function NearbyScreen() {
             }
             action={
               rateLimited || !placesReady
-                ? { label: t('common.retry'), onPress: () => load(query || undefined, true) }
+                ? { label: t('common.retry'), onPress: () => load(query || undefined, { force: true }) }
                 : undefined
             }
           />

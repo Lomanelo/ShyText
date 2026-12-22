@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +21,9 @@ import { PressScale } from '../../components/PressScale';
 import { Avatar } from '../../components/Avatar';
 import { SearchSelectModal } from '../../components/SearchSelectModal';
 import { motion, radius, space, type, useTheme } from '../../theme';
-import { ageFromBirthDate, completeProfile, uploadAvatar } from '../../services/auth';
+import { completeProfile, uploadAvatar } from '../../services/auth';
+import { ageFromBirthDate } from '../../utils/birth-date';
+import { digitsOnly } from '../../utils/phone';
 import { userFacingError } from '../../utils/userError';
 import { HOW_IT_WORKS_SEEN_KEY } from '../../utils/walkthrough';
 import { useAuth } from '../../hooks/useAuth';
@@ -64,16 +65,13 @@ export default function ProfileSetupScreen() {
   const [email, setEmail] = useState(authEmail);
   const [countryCode, setCountryCode] = useState(() => defaultCountryCode());
   const [city, setCity] = useState('');
-  const [suggestedCity, setSuggestedCity] = useState<string | null>(null);
-  const [detectingCity, setDetectingCity] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picker, setPicker] = useState<'country' | 'city' | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const monthRef = useRef<TextInput>(null);
   const yearRef = useRef<TextInput>(null);
-  const cityDetected = useRef(false);
 
   // Keep step index valid if email step appears/disappears.
   useEffect(() => {
@@ -85,17 +83,9 @@ export default function ProfileSetupScreen() {
   const countries = useMemo(() => listCountries(i18n.language), [i18n.language]);
   const countryLabel = countryName(countryCode, i18n.language);
 
-  const birthDate = useMemo(() => {
-    const d = Number(day);
-    const m = Number(month);
-    const y = Number(year);
-    if (!d || !m || !y || year.length < 4 || d > 31 || m > 12 || y < 1900) return null;
-    return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  }, [day, month, year]);
-
-  const age = birthDate ? ageFromBirthDate(birthDate) : undefined;
   const birthdayComplete = day.length > 0 && month.length > 0 && year.length === 4;
-  const underage = birthdayComplete && birthDate != null && age == null;
+  const birthDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  const age = birthdayComplete ? ageFromBirthDate(birthDate) : undefined;
 
   const stepReady = (() => {
     switch (stepId) {
@@ -108,53 +98,13 @@ export default function ProfileSetupScreen() {
       case 'photo':
         return true; // skippable
       case 'email':
-        return EMAIL_RE.test(email.trim());
+        return !email.trim() || EMAIL_RE.test(email.trim());
       case 'city':
-        return Boolean(city);
+        return true;
       default:
         return false;
     }
   })();
-
-  // Infer city (and refine country) from location when we land on the city step.
-  useEffect(() => {
-    if (stepId !== 'city' || cityDetected.current) return;
-    cityDetected.current = true;
-    let cancelled = false;
-    (async () => {
-      setDetectingCity(true);
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted' || cancelled) return;
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        const places = await Location.reverseGeocodeAsync({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-        const place = places[0];
-        if (!place || cancelled) return;
-        const iso = place.isoCountryCode?.toUpperCase();
-        if (iso && countries.some((c) => c.code === iso)) {
-          setCountryCode(iso);
-        }
-        const detected =
-          place.city || place.subregion || place.district || place.region || '';
-        if (detected) {
-          setSuggestedCity(detected);
-          setCity((prev) => prev || detected);
-        }
-      } catch {
-        // Location optional — user can still pick from the list.
-      } finally {
-        if (!cancelled) setDetectingCity(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [countries, stepId]);
 
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -175,6 +125,10 @@ export default function ProfileSetupScreen() {
   };
 
   const finish = async () => {
+    if (age == null) {
+      setStep(0);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -182,15 +136,12 @@ export default function ProfileSetupScreen() {
       if (photoUri) {
         avatarUrl = await uploadAvatar(photoUri);
       }
-      const resolvedEmail = needsEmail ? email.trim() : authEmail || undefined;
       // Age stays private — never published on the public profile by default.
       await completeProfile(name.trim(), avatarUrl, undefined, undefined, {
         gender: gender ?? undefined,
-        birthDate: birthDate ?? undefined,
-        email: resolvedEmail,
-        city: city || undefined,
-        country: countryLabel || undefined,
-        countryCode: countryCode || undefined,
+        birthDate,
+        email: needsEmail ? email.trim() || undefined : undefined,
+        ...(city ? { city, country: countryLabel, countryCode } : {}),
       });
       await refreshProfile();
       await AsyncStorage.setItem(HOW_IT_WORKS_SEEN_KEY, '1').catch(() => undefined);
@@ -210,6 +161,7 @@ export default function ProfileSetupScreen() {
   };
 
   const next = () => {
+    if (busy || !stepReady) return;
     setError(null);
     if (step < steps.length - 1) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -227,18 +179,10 @@ export default function ProfileSetupScreen() {
   const title = t(`auth.step.${stepId}.title`);
   const body = t(`auth.step.${stepId}.body`);
 
-  const cityOptions = useMemo(() => {
-    const base = cities.map((c) => ({ id: c.id, label: c.name }));
-    if (suggestedCity && !base.some((c) => c.label.toLowerCase() === suggestedCity.toLowerCase())) {
-      return [{ id: `detected:${suggestedCity}`, label: suggestedCity }, ...base];
-    }
-    return base;
-  }, [cities, suggestedCity]);
-
   const primaryTitle = (() => {
-    if (step === steps.length - 1) {
-      return busy ? t('common.saving') : t('common.continue');
-    }
+    if (busy) return t('common.saving');
+    if (stepId === 'city' && !city) return t('common.skip');
+    if (stepId === 'email' && !email.trim()) return t('common.skip');
     if (stepId === 'gender' && !gender) return t('common.skip');
     if (stepId === 'photo' && !photoUri) return t('common.skip');
     return t('common.continue');
@@ -309,7 +253,7 @@ export default function ProfileSetupScreen() {
                       <TextInput
                         value={day}
                         onChangeText={(v) => {
-                          const clean = v.replace(/\D/g, '').slice(0, 2);
+                          const clean = digitsOnly(v).slice(0, 2);
                           setDay(clean);
                           if (clean.length === 2) monthRef.current?.focus();
                         }}
@@ -327,7 +271,7 @@ export default function ProfileSetupScreen() {
                         ref={monthRef}
                         value={month}
                         onChangeText={(v) => {
-                          const clean = v.replace(/\D/g, '').slice(0, 2);
+                          const clean = digitsOnly(v).slice(0, 2);
                           setMonth(clean);
                           if (clean.length === 2) yearRef.current?.focus();
                         }}
@@ -344,7 +288,7 @@ export default function ProfileSetupScreen() {
                       <TextInput
                         ref={yearRef}
                         value={year}
-                        onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
+                        onChangeText={(v) => setYear(digitsOnly(v).slice(0, 4))}
                         placeholder="1998"
                         placeholderTextColor={theme.quiet}
                         keyboardType="number-pad"
@@ -354,7 +298,7 @@ export default function ProfileSetupScreen() {
                     </View>
                   </View>
                 </View>
-                {underage ? (
+                {birthdayComplete && age == null ? (
                   <Text style={[type.caption, { color: theme.danger }]}>{t('auth.ageError')}</Text>
                 ) : null}
               </>
@@ -465,17 +409,22 @@ export default function ProfileSetupScreen() {
 
             {stepId === 'city' ? (
               <View style={{ gap: space[12] }}>
-                {detectingCity ? (
-                  <Text style={[type.caption, { color: theme.quiet }]}>{t('auth.detectingCity')}</Text>
-                ) : suggestedCity ? (
-                  <Text style={[type.caption, { color: theme.muted }]}>
-                    {t('auth.suggestedCity', { city: suggestedCity })}
-                  </Text>
-                ) : null}
                 <PressScale
-                  onPress={() => setPickerOpen(true)}
+                  onPress={() => setPicker('country')}
                   accessibilityRole="button"
-                  accessibilityLabel={t('auth.city')}
+                  accessibilityLabel={`${t('auth.country')}: ${countryLabel}`}
+                  style={[styles.selectRow, { backgroundColor: theme.card }]}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[type.caption, { color: theme.quiet }]}>{t('auth.country')}</Text>
+                    <Text style={[type.body, { color: theme.text }]} numberOfLines={1}>{countryLabel}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={theme.quiet} />
+                </PressScale>
+                <PressScale
+                  onPress={() => setPicker('city')}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('auth.city')}: ${city || t('auth.selectCity')}`}
                   style={[styles.selectRow, { backgroundColor: theme.card }]}
                 >
                   <View style={{ flex: 1, gap: 2 }}>
@@ -507,18 +456,21 @@ export default function ProfileSetupScreen() {
       </KeyboardAvoidingView>
 
       <SearchSelectModal
-        visible={pickerOpen && stepId === 'city'}
-        title={t('auth.selectCity')}
+        visible={picker != null && stepId === 'city'}
+        title={picker === 'country' ? t('auth.selectCountry') : t('auth.selectCity')}
         theme={theme}
-        options={cityOptions}
-        selectedId={
-          city
-            ? cityOptions.find((c) => c.label === city)?.id ?? `detected:${city}`
-            : undefined
-        }
-        onClose={() => setPickerOpen(false)}
+        options={picker === 'country'
+          ? countries.map((c) => ({ id: c.code, label: c.name }))
+          : cities.map((c) => ({ id: c.id, label: c.name }))}
+        selectedId={picker === 'country' ? countryCode : city ? `${countryCode}:${city}` : undefined}
+        onClose={() => setPicker(null)}
         onSelect={(option) => {
-          setCity(option.label);
+          if (picker === 'country') {
+            if (countryCode !== option.id) setCity('');
+            setCountryCode(option.id);
+          } else {
+            setCity(option.label);
+          }
           void Haptics.selectionAsync();
         }}
       />

@@ -30,7 +30,7 @@ Primary actions: 54pt pill, press scale 0.96, selection haptic, `onAccent` white
 Check-in: hold-to-confirm fill (~720ms) with haptic ticks; Reduce Motion falls back to tap. Hold control is a pill.
 Venue cards: matchbook painting by place type (bar, café, park, door) on cream stock — no map crop, no clip-art icons, no geometric stand-ins. Rubber-stamp type label in rust. Distance chip, live as flame dots. Tap opens the place; long-press (~380ms) starts check-in.
 People: only after you check in here; mood chips update live; Other opens a 40-character status; swipe left to send (button remains); Send a ShyText is a bottom sheet, never a silent skip. Reopening more than 100 m from the venue auto-checks you out with a drop-in notice.
-OTP: six tall slots, number pad, SMS autofill. Phone number is display-size type beside a country chip.
+OTP: six tall slots, number pad, SMS autofill. Phone number is display-size type beside a country chip. Show the normalized SMS destination before sending and the 18+ requirement before sign-in.
 Launch: static native flame splash (warm paper / near-black) hands off to an identical in-app overlay — one flame breath, wordmark echo, then a push-in dissolve into the first screen; Reduce Motion gets a plain fade
 Onboarding: six skippable beats, plain rules (invisible → slide to Shyne → ~30m / reopen resets → mutual only → one ShyText → accept opens lasting chat). Segment progress, demos play once and hold, letter marks only, manual Continue — no auto-advance. Auth welcome stays three title-card beats, then phone.
 Loading: pulse skeletons, not static blocks
@@ -41,4 +41,4 @@ Empty states: title + optional body + optional CTA
 Settings: grouped inset rows with chevron. Edit profile is one screen — photo (library, square crop, replace, remove), name, bio with count, header Save. Notifications are five switches (ShyText, accepted, chats, Shyne ending, co-Shyne). Help & Support opens mailto:hello@shytext.com. Delete account is a confirm-then-wipe row in Settings.
 Navigation: native stack headers; edge-swipe back stays alive
 Keyboards: phone pad / OTP / search / send; profile fields chain next → done
-Chat: iMessage-style bubbles; pill composer with circular send. Incoming ShyTexts sit at the top of Chats, threads below. One hour to send, then the thread stays with a go-talk-in-person note.
+Chat: iMessage-style bubbles; pill composer with circular send. Incoming ShyTexts sit at the top of Chats, threads below. The Shyne timer limits venue visibility, not accepted chats.

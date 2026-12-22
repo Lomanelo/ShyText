@@ -3,8 +3,8 @@ import { CheckIn } from '../types/venue';
 import { listenCheckIns } from '../services/venues';
 
 export function useCheckIns(venueId?: string) {
-  const [people, setPeople] = useState<CheckIn[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{ venueId: string; people: CheckIn[] | null }>();
+  const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -13,28 +13,16 @@ export function useCheckIns(venueId?: string) {
   }, []);
 
   useEffect(() => {
-    if (!venueId) {
-      setPeople([]);
-      setLoading(false);
-      return;
-    }
+    setResult(undefined);
+    if (!venueId) return;
+    return listenCheckIns(venueId, (people) => setResult({ venueId, people }));
+  }, [venueId, attempt]);
 
-    let cancelled = false;
-    // Soft load: keep any prior list until the first snapshot (no wipe → no empty flash).
-    setLoading(true);
-    const unsub = listenCheckIns(venueId, (next) => {
-      if (cancelled) return;
-      setPeople(next);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-      unsub();
-    };
-  }, [venueId]);
-
+  const current = venueId && result?.venueId === venueId ? result : undefined;
   return {
-    people: people.filter((item) => item.expiresAt > now),
-    loading,
+    people: current?.people?.filter((item) => item.expiresAt > now) ?? [],
+    loading: !!venueId && !current,
+    failed: current?.people === null,
+    retry: () => setAttempt((value) => value + 1),
   };
 }

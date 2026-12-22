@@ -8,9 +8,9 @@
  */
 import '../i18n';
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -20,14 +20,13 @@ import { persistUserLanguage } from '../services/auth';
 import { listenNotificationTaps, registerPushToken } from '../services/notifications';
 import { startAppCheck } from '../services/appCheck';
 import { setCrashUser, startCrashReporting } from '../services/crashReporting';
-import { brand, useTheme } from '../theme';
+import { brand, space, type, useTheme } from '../theme';
 import { AwayCheckoutHost } from '../components/AwayCheckoutHost';
 import { AnimatedSplash } from '../components/AnimatedSplash';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { warmLocalAssets } from '../services/warmAssets';
 
-// Register the Shyne Live Activity factory on iOS (platform stubs elsewhere).
-import '../widgets/ShyneLiveActivity';
+import { registerShyneLiveActivity } from '../widgets/registerShyneLiveActivity';
 
 // Hold the native splash until the animated handoff is on screen.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -35,6 +34,49 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 void warmLocalAssets();
 void startAppCheck();
 void startCrashReporting();
+// Safe: must not throw if ExpoWidgets native module is missing/mislinked.
+registerShyneLiveActivity();
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: theme.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: space[24],
+        gap: space[16],
+      }}
+    >
+      <Text style={[type.title, { color: theme.text, textAlign: 'center' }]}>{t('common.couldNotStart')}</Text>
+      <Pressable
+        onPress={() => {
+          void retry();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.retry')}
+        style={{
+          minHeight: 44,
+          paddingHorizontal: space[24],
+          borderRadius: 999,
+          backgroundColor: theme.accent,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={[type.headline, { color: theme.onAccent }]}>{t('common.retry')}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const theme = useTheme();

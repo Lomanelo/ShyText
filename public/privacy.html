@@ -12,35 +12,33 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p>Last updated: September 21, 2026</p>
-  <p>ShyText is a venue check-in app operated by an independent developer (<a href="mailto:hello@shytext.com">hello@shytext.com</a>). It helps people check into a place they are in, send a short ShyText to someone else checked in there, and chat privately if they accept. It is not a dating app and does not show a public social feed.</p>
-  <h2>1. Data we collect</h2>
+  <p>Last updated: December 16, 2026</p>
+  <p>ShyText is a venue check-in app for adults (18+), operated by an independent developer (<a href="mailto:hello@shytext.com">hello@shytext.com</a>). You choose when to be visible at a venue. You can send a note to one other person checked in there. Chat opens only if they accept.</p>
+  <h2>1. Account and activity</h2>
   <ul>
-    <li>Account: mobile phone number (for sign-in and verification only — other people never see it), first name, optional profile photo.</li>
-    <li>Venue presence: a venue name and coarse geohash while you are checked in. We do not share your precise coordinates with other users.</li>
-    <li>Notes and messages you write.</li>
-    <li>Reports you submit about other users.</li>
-    <li>Device push token so we can deliver message notifications.</li>
-    <li>Support messages you send through Help &amp; Support.</li>
+    <li>We use your phone number for SMS sign-in and account verification. Google Firebase receives and stores the number for authentication and abuse prevention. ShyText does not display it to other users.</li>
+    <li>We store an account ID, display name and private birth date for age eligibility. You can add a photo, bio and private details such as gender, email, city and country.</li>
+    <li>We process venue check-ins, notes, chats, blocks, reports and support requests to provide the service and handle safety concerns.</li>
+    <li>Language, notification preferences and a device push token help deliver alerts. App verification and crash diagnostics help prevent abuse and investigate failures.</li>
   </ul>
-  <h2>2. How we use it</h2>
-  <p>We use this data to run check-in, ShyTexts, chat, safety (block/report), and account deletion. Precise location is used only on-device to confirm you are at a venue.</p>
+  <h2>2. Location and venue search</h2>
+  <p>Nearby and check-in require location access while you use the app. To find places, ShyText sends latitude and longitude rounded to three decimal places, your search terms and language through our Netlify service to Serper. This can still identify a small area. Older versions may send unrounded coordinates in the request URL.</p>
+  <p>Your device checks distance for check-in and can end a Shyne when you reopen the app away from the venue. ShyText does not track your location in the background. We store venue details including the venue’s coordinates, check-in and expiry times, and counts by venue. A check-in links your account to the venue, not to a personal GPS pin.</p>
   <h2>3. What other people see</h2>
-  <p>People checked into the same venue can see your first name, photo, and vibe after they check in too. Messages are visible only to the two participants.</p>
+  <p>People who Shyne at the same place can see your display name, photo, vibe and status while you are visible. This reveals the venue, not your device coordinates. Notes and chats are directed to the other participant, not posted publicly. Content may be processed for moderation or safety reports.</p>
   <h2>4. Notifications and Lock Screen</h2>
   <ul>
-    <li>New ShyText request notifications do not include the note text (open the app to read it).</li>
-    <li>Ongoing chat notifications may show a short message preview on the lock screen.</li>
-    <li>On iOS, while you are Shyned, a Live Activity may show the venue name on the Lock Screen and Dynamic Island until you Shy Out or the Shyne expires.</li>
+    <li>New ShyText alerts omit the note. Chat alerts can show a short message preview. Arrival alerts can include a display name and venue.</li>
+    <li>An iOS Live Activity can show the venue and time left on the Lock Screen and Dynamic Island. Dismissing it does not end your Shyne. Choose Shy Out to stop being visible.</li>
   </ul>
-  <h2>5. Storage and processors</h2>
-  <p>Data is stored in Firebase (Google): Authentication, Cloud Firestore, and Storage, primarily in the United States. Expo is used to build and deliver the app.</p>
-  <h2>6. Retention</h2>
-  <p>Shyne presence uses a rolling idle window of about 30 minutes while you stay active. Account deletion removes your profile, private profile data, device push token, avatar, and active Shyne. Existing chats may remain visible to the other participant with your profile shown as deleted. We may keep reports for safety review.</p>
-  <h2>7. Your rights</h2>
-  <p>You can access, correct, or delete your account in the app (You → Account Settings → Delete Account). You may also email <a href="mailto:hello@shytext.com">hello@shytext.com</a>. GDPR and CCPA rights apply where those laws do.</p>
-  <h2>8. Children</h2>
-  <p>ShyText is 18+. We do not knowingly collect data from anyone under 18.</p>
+  <h2>5. Service providers</h2>
+  <p>We use Google Firebase (Authentication, Cloud Firestore, Storage, App Check and Crashlytics), Netlify for app services, Serper for venue and image search, and Expo for notifications. Resend can deliver reports and EmailJS handles the website support form. Providers may process data outside your country, including in the United States.</p>
+  <h2>6. Retention and deletion</h2>
+  <p>Your Shyne expires after about 30 minutes of inactivity. Returning to or using the app can extend it. Expiry ends visibility; it does not erase records or close accepted chats. Deleting your account removes your sign-in, profile, private profile details, avatar and device push token and ends your active Shyne. Existing messages may remain visible to the other participant. We may retain reports for safety review.</p>
+  <h2>7. Your choices and rights</h2>
+  <p>You can change location and notification permissions in device settings. Without location, you can still use existing chats and manage your account. To delete your account, go to Profile → Settings → Delete account and confirm by SMS. For access, correction or deletion requests, email <a href="mailto:hello@shytext.com">hello@shytext.com</a>. GDPR and CCPA rights apply where those laws apply.</p>
+  <h2>8. Age</h2>
+  <p>ShyText is for adults only. If you believe someone under 18 is using ShyText, report the account or contact us.</p>
   <h2>9. Contact</h2>
   <p><a href="mailto:hello@shytext.com">hello@shytext.com</a></p>
   <p><a href="/terms">Terms of Service</a></p>

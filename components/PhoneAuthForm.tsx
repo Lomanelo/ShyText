@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -27,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CALLING_CODES,
   defaultCallingCode,
-  isValidE164,
+  digitsOnly,
   splitPastedNumber,
   toE164,
 } from '../utils/phone';
@@ -46,6 +45,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
   const auth = usePhoneAuth();
   const [callingCode, setCallingCode] = useState(defaultCallingCode);
   const [national, setNational] = useState('');
+  const [phoneBlurred, setPhoneBlurred] = useState(false);
   const [code, setCode] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -60,21 +60,26 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
     };
   }, []);
 
-  const phone = toE164(callingCode, national);
-  const phoneReady = isValidE164(phone);
+  const phone = useMemo(() => toE164(callingCode, national), [callingCode, national]);
+  const showInvalid = national && !phone && (phoneBlurred || /[^\d+]/.test(national) || national.length >= 12);
   const codeReady = /^\d{6}$/.test(code);
 
   const countries = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return CALLING_CODES;
+    const digits = digitsOnly(q);
     return CALLING_CODES.filter(
-      (item) => item.name.toLowerCase().includes(q) || item.code.includes(q.replace(/\s/g, ''))
+      (item) => item.name.toLowerCase().includes(q) || (digits && item.code.includes(digits))
     );
   }, [query]);
 
   return (
     <Screen theme={theme}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.wrap}
+        keyboardShouldPersistTaps="handled"
+      >
         <Pressable onPress={() => router.back()} accessibilityRole="button" style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={theme.text} />
         </Pressable>
@@ -89,7 +94,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
             {auth.step === 'code' ? t('auth.enterCode') : title}
           </Text>
           {auth.step === 'code' ? (
-            <Text style={[type.body, { color: theme.muted }]}>{t('auth.sentTo', { phone })}</Text>
+            <Text style={[type.body, { color: theme.muted }]}>{t('auth.sentTo', { phone: auth.e164 })}</Text>
           ) : (
             <Text style={[type.caption, { color: theme.quiet }]}>{body}</Text>
           )}
@@ -102,6 +107,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
             <PressScale
               accessibilityRole="button"
               accessibilityLabel={t('auth.countryCode')}
+              disabled={auth.loading}
               onPress={() => setPickerOpen(true)}
               style={styles.codeBtn}
             >
@@ -111,13 +117,12 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
             <View style={[styles.phoneDivider, { backgroundColor: theme.border }]} />
             <TextInput
               value={national}
+              editable={!auth.loading}
+              onBlur={() => setPhoneBlurred(true)}
+              onFocus={() => setPhoneBlurred(false)}
               onChangeText={(value) => {
                 const split = splitPastedNumber(value, callingCode);
-                if (value.trim().startsWith('+') && split.national) {
-                  setCallingCode(split.code);
-                  setNational(split.national);
-                  return;
-                }
+                setCallingCode(split.code);
                 setNational(split.national);
               }}
               keyboardType="phone-pad"
@@ -146,6 +151,15 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
           />
         )}
 
+        {auth.step === 'phone' && (phone || showInvalid) ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[type.caption, { marginTop: space[8], color: phone ? theme.muted : theme.danger }]}
+          >
+            {phone ? t('auth.sendTo', { phone }) : t('authErrors.invalidPhone')}
+          </Text>
+        ) : null}
+
         <View style={{ flex: 1 }} />
 
         {auth.step === 'phone' ? (
@@ -153,7 +167,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
             <PrimaryButton
               title={t('auth.sendCode')}
               theme={theme}
-              disabled={!phoneReady}
+              disabled={!phone}
               loading={auth.loading}
               onPress={() => auth.sendCode(phone)}
             />
@@ -201,6 +215,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
               }}
             />
             <Pressable
+              disabled={auth.loading}
               onPress={() => {
                 submittedCode.current = '';
                 setCode('');
@@ -212,7 +227,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
             </Pressable>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </ScrollView>
 
       <Modal visible={pickerOpen} animationType="slide" onRequestClose={() => setPickerOpen(false)}>
         <Screen theme={theme}>
@@ -273,7 +288,7 @@ export function PhoneAuthForm({ title, body, footerLabel, footerAction, footerHr
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, paddingHorizontal: space[24], paddingBottom: space[12], paddingTop: 52 },
+  wrap: { flexGrow: 1, paddingHorizontal: space[24], paddingBottom: space[12], paddingTop: 52 },
   back: { position: 'absolute', top: 8, left: space[16], zIndex: 2, width: 44, height: 44, justifyContent: 'center' },
   hero: { gap: space[8], marginBottom: space[16] },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },

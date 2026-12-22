@@ -23,30 +23,11 @@ export async function idTokenQueryValue(): Promise<string | null> {
   return currentIdToken();
 }
 
-export async function authedGet(pathOrUrl: string, query?: Record<string, string>) {
+export async function authedPostResponse(url: string, body: Record<string, unknown>) {
   const user = auth.currentUser;
   if (!user) throw new Error(i18n.t('errors.signInFirst'));
   const idToken = await user.getIdToken();
-  const url = pathOrUrl.startsWith('http')
-    ? new URL(pathOrUrl)
-    : new URL(`${apiBase()}${pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`}`);
-  if (query) {
-    for (const [key, value] of Object.entries(query)) {
-      if (value != null && value !== '') url.searchParams.set(key, value);
-    }
-  }
-  const res = await fetch(url.toString(), {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${idToken}` },
-  });
-  return res;
-}
-
-export async function authedPost(path: string, body: Record<string, unknown>) {
-  const user = auth.currentUser;
-  if (!user) throw new Error(i18n.t('errors.signInFirst'));
-  const idToken = await user.getIdToken();
-  const res = await fetch(`${apiBase()}${path.startsWith('/') ? path : `/${path}`}`, {
+  return fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -54,6 +35,10 @@ export async function authedPost(path: string, body: Record<string, unknown>) {
     },
     body: JSON.stringify(body),
   });
+}
+
+export async function authedPost(path: string, body: Record<string, unknown>) {
+  const res = await authedPostResponse(`${apiBase()}${path.startsWith('/') ? path : `/${path}`}`, body);
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(text || `api_${res.status}`);

@@ -185,7 +185,7 @@ export default function VenueScreen() {
     !current.checkIn.id.startsWith('pending:');
   const pendingHere = shyneIntent && isPendingShyne(venueId);
   const here = confirmedHere || pendingHere;
-  const { people, loading } = useCheckIns(here || leaving ? venueId : undefined);
+  const { people, loading, failed, retry } = useCheckIns(confirmedHere && !leaving ? venueId : undefined);
   const liveOthers = useMemo(
     () =>
       people.filter(
@@ -215,7 +215,7 @@ export default function VenueScreen() {
   }, [here, leaving, presence, prompt]);
 
   // While the live list is catching up after Shyne, don't flash "Just you" or a skeleton.
-  const waitingForPeople = here && !leaving && loading && others.length === 0;
+  const waitingForPeople = here && !leaving && (!confirmedHere || loading) && others.length === 0;
   const showPeopleSkeleton = waitingForPeople && !pendingHere && !mine;
   const showPresence = here || leaving;
   const showShynePrompt = !showPresence;
@@ -297,13 +297,14 @@ export default function VenueScreen() {
       if (!displayName) throw new Error(t('errors.finishProfile'));
       const avatarUrl = live?.avatarUrl ?? user?.photoURL ?? undefined;
       const age = live?.age;
+      const coords = await refresh();
+      if (!coords) throw new Error(t('errors.locationConfirm'));
       current.beginShyne(venue, {
         displayName,
         avatarUrl,
         age,
       });
-      const coords = await refresh();
-      await current.checkInHere(venue, coords?.latitude, coords?.longitude, {
+      await current.checkInHere(venue, coords.latitude, coords.longitude, {
         displayName,
         avatarUrl,
         age,
@@ -414,7 +415,13 @@ export default function VenueScreen() {
 
               {showPeopleSkeleton ? (
                 <Skeleton theme={theme} />
-              ) : waitingForPeople ? null : others.length === 0 ? (
+              ) : waitingForPeople ? null : failed ? (
+                <EmptyState
+                  theme={theme}
+                  title={t('venue.refreshFailed')}
+                  action={{ label: t('common.retry'), onPress: retry }}
+                />
+              ) : others.length === 0 ? (
                 <EmptyState
                   theme={theme}
                   art="alone"

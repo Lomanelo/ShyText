@@ -224,13 +224,11 @@ export async function checkInToVenue(
 
   const demoBypass = isDevToolsEnabled() && venue.provider === 'demo';
   if (!demoBypass) {
-    if (userLat == null || userLon == null) {
+    if (userLat == null || userLon == null || venue.latitude == null || venue.longitude == null) {
       throw new Error(i18n.t('errors.locationConfirm'));
     }
-    if (venue.latitude != null && venue.longitude != null) {
-      if (!isWithinCheckInRadius(userLat, userLon, venue.latitude, venue.longitude)) {
-        throw new Error(i18n.t('errors.moveCloser'));
-      }
+    if (!isWithinCheckInRadius(userLat, userLon, venue.latitude, venue.longitude)) {
+      throw new Error(i18n.t('errors.moveCloser'));
     }
   }
 
@@ -387,59 +385,48 @@ export function mapCheckIn(id: string, data: Record<string, unknown>): CheckIn {
   };
 }
 
-export function listenCheckIns(venueId: string, onChange: (people: CheckIn[]) => void) {
+/** A failed lookup is not evidence of an empty venue. */
+export function listenCheckIns(venueId: string, onChange: (people: CheckIn[] | null) => void) {
   const q = query(collection(db, 'checkins'), where('venueId', '==', venueId));
-  return onSnapshot(
+  let revision = 0;
+  const unsubscribe = onSnapshot(
     q,
     async (snap) => {
+      const current = ++revision;
       try {
         const now = Date.now();
         const user = auth.currentUser;
-        let people = snap.docs.map((item) => mapCheckIn(item.id, item.data())).filter((item) => isLiveCheckIn(item, now));
-        for (const person of people) {
-          prefetchProfileImage([person.userId, person.avatarUrl], person.avatarUrl);
+        if (!user) return onChange(null);
+        let people: CheckIn[] = [];
+        for (const item of snap.docs) {
+          const person = mapCheckIn(item.id, item.data());
+          if (!isLiveCheckIn(person, now)) continue;
+          if (person.userId !== user.uid && (await isBlockedEitherWay(user.uid, person.userId))) continue;
+          people.push(person);
         }
-        if (user) {
-          const visible: CheckIn[] = [];
-          for (const person of people) {
-            try {
-              if (person.userId !== user.uid && (await isBlockedEitherWay(user.uid, person.userId))) continue;
-            } catch {
-              // Keep the person if the block lookup fails — never fail the whole list.
-            }
-            visible.push(person);
-          }
-          people = visible;
-        }
+        if (revision !== current || auth.currentUser?.uid !== user.uid) return;
         if (isDevToolsEnabled() && isDemoVenue(venueId)) {
           const real = people.filter((item) => !item.userId.startsWith('seed-'));
           const seeds = seedCheckIns(venueId).filter((seed) => !real.some((item) => item.userId === seed.userId));
           people = [...real, ...seeds];
         }
+        for (const person of people) {
+          prefetchProfileImage([person.userId, person.avatarUrl], person.avatarUrl);
+        }
         onChange(people.sort((a, b) => b.createdAt - a.createdAt));
       } catch {
-        onChange([]);
+        if (revision === current) onChange(null);
       }
     },
-    () => onChange([])
+    () => {
+      revision++;
+      onChange(null);
+    }
   );
-}
-
-export async function countActiveCheckIns(venueId: string): Promise<number> {
-  try {
-    const snap = await getDocs(query(collection(db, 'checkins'), where('venueId', '==', venueId)));
-    const now = Date.now();
-    const count = snap.docs.filter((item) => Number(item.data().expiresAt) > now).length;
-    if (count === 0 && isDevToolsEnabled() && isDemoVenue(venueId)) {
-      return seedCheckIns(venueId).length;
-    }
-    return count;
-  } catch (err) {
-    if (isDenied(err)) {
-      return isDevToolsEnabled() && isDemoVenue(venueId) ? seedCheckIns(venueId).length : 0;
-    }
-    throw err;
-  }
+  return () => {
+    revision++;
+    unsubscribe();
+  };
 }
 
 export async function getActiveCheckIn(userId: string): Promise<CheckIn | null> {

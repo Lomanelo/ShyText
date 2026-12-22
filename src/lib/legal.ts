@@ -1,37 +1,36 @@
-export const PRIVACY_POLICY_TEXT = `Last updated: September 21, 2026
+export const PRIVACY_POLICY_TEXT = `Last updated: December 16, 2026
 
-ShyText is a venue check-in app operated by an independent developer (hello@shytext.com). It helps people check into a place they are in, send a short ShyText to someone else checked in there, and chat privately if they accept. It is not a dating app and does not show a public social feed.
+ShyText is a venue check-in app for adults (18+), operated by an independent developer (hello@shytext.com). You choose when to be visible at a venue. You can send a note to one other person checked in there. Chat opens only if they accept.
 
-1. Data we collect
-- Account: mobile phone number (for sign-in and verification only — other people never see it), first name, optional profile photo.
-- Venue presence: a venue name and coarse geohash while you are checked in. We do not share your precise coordinates with other users.
-- Notes and messages you write.
-- Reports you submit about other users.
-- Device push token so we can deliver message notifications.
-- Support messages you send through Help & Support.
+1. Account and activity
+- We use your phone number for SMS sign-in and account verification. Google Firebase receives and stores the number for authentication and abuse prevention. ShyText does not display it to other users.
+- We store an account ID, display name and private birth date for age eligibility. You can add a photo, bio and private details such as gender, email, city and country.
+- We process venue check-ins, notes, chats, blocks, reports and support requests to provide the service and handle safety concerns.
+- Language, notification preferences and a device push token help deliver alerts. App verification and crash diagnostics help prevent abuse and investigate failures.
 
-2. How we use it
-We use this data to run check-in, ShyTexts, chat, safety (block/report), and account deletion. Precise location is used only on-device to confirm you are at a venue.
+2. Location and venue search
+Nearby and check-in require location access while you use the app. To find places, ShyText sends latitude and longitude rounded to three decimal places, your search terms and language through our Netlify service to Serper. This can still identify a small area. Older versions may send unrounded coordinates in the request URL.
+
+Your device checks distance for check-in and can end a Shyne when you reopen the app away from the venue. ShyText does not track your location in the background. We store venue details including the venue’s coordinates, check-in and expiry times, and counts by venue. A check-in links your account to the venue, not to a personal GPS pin.
 
 3. What other people see
-People checked into the same venue can see your first name, photo, and vibe after they check in too. Messages are visible only to the two participants.
+People who Shyne at the same place can see your display name, photo, vibe and status while you are visible. This reveals the venue, not your device coordinates. Notes and chats are directed to the other participant, not posted publicly. Content may be processed for moderation or safety reports.
 
 4. Notifications and Lock Screen
-- New ShyText request notifications do not include the note text (open the app to read it).
-- Ongoing chat notifications may show a short message preview on the lock screen.
-- On iOS, while you are Shyned, a Live Activity may show the venue name on the Lock Screen and Dynamic Island until you Shy Out or the Shyne expires. You can dismiss it from the Lock Screen or by ending your Shyne in the app.
+- New ShyText alerts omit the note. Chat alerts can show a short message preview. Arrival alerts can include a display name and venue.
+- An iOS Live Activity can show the venue and time left on the Lock Screen and Dynamic Island. Dismissing it does not end your Shyne. Choose Shy Out to stop being visible.
 
-5. Storage and processors
-Data is stored in Firebase (Google): Authentication, Cloud Firestore, and Storage, primarily in the United States. Expo is used to build and deliver the app.
+5. Service providers
+We use Google Firebase (Authentication, Cloud Firestore, Storage, App Check and Crashlytics), Netlify for app services, Serper for venue and image search, and Expo for notifications. Resend can deliver reports and EmailJS handles the website support form. Providers may process data outside your country, including in the United States.
 
-6. Retention
-Shyne presence uses a rolling idle window of about 30 minutes while you stay active. Account deletion removes your profile, private profile data, device push token, avatar, and active Shyne. Existing chats may remain visible to the other participant with your profile shown as deleted. We may keep reports for safety review.
+6. Retention and deletion
+Your Shyne expires after about 30 minutes of inactivity. Returning to or using the app can extend it. Expiry ends visibility; it does not erase records or close accepted chats. Deleting your account removes your sign-in, profile, private profile details, avatar and device push token and ends your active Shyne. Existing messages may remain visible to the other participant. We may retain reports for safety review.
 
-7. Your rights
-You can access, correct, or delete your account in the app (You → Account Settings → Delete Account). You may also email hello@shytext.com. GDPR and CCPA rights apply where those laws do.
+7. Your choices and rights
+You can change location and notification permissions in device settings. Without location, you can still use existing chats and manage your account. To delete your account, go to Profile → Settings → Delete account and confirm by SMS. For access, correction or deletion requests, email hello@shytext.com. GDPR and CCPA rights apply where those laws apply.
 
-8. Children
-ShyText is 18+. We do not knowingly collect data from anyone under 18.
+8. Age
+ShyText is for adults only. If you believe someone under 18 is using ShyText, report the account or contact us.
 
 9. Contact
 hello@shytext.com`;
@@ -60,7 +59,7 @@ ShyText is 18+. If you believe someone under 18 is using the app, report them im
 
 Contact: hello@shytext.com`;
 
-export const TERMS_OF_SERVICE_TEXT = `Last updated: September 17, 2026
+export const TERMS_OF_SERVICE_TEXT = `Last updated: December 16, 2026
 
 By using ShyText you agree to these terms.
 
@@ -68,7 +67,7 @@ By using ShyText you agree to these terms.
 ShyText lets people 18 or older check into a venue and send a short ShyText to someone else checked in there. Chat starts only if they accept. It is not a dating, hookup, or anonymous chat service.
 
 2. Accounts
-You must be at least 18. Accounts are created with a mobile phone number and SMS verification. You are responsible for activity on your account. You may delete your account in the app at any time.
+You must be at least 18 to use ShyText. Use your own mobile number for SMS verification and provide an accurate birth date. You are responsible for activity on your account. You may delete your account in the app at any time.
 
 3. Conduct
 Do not harass, threaten, impersonate, spam, solicit sex, share others' private information, or use the app for illegal activity. We may remove content and accounts that break these rules.
@@ -80,7 +79,7 @@ You can block and report users. We review reports at hello@shytext.com. We are n
 You own your notes and messages. You grant us a limited license to host and deliver them so the product works. Private chats can continue after a Shyne ends. Do not post anything you do not have the right to share.
 
 6. Location
-Location is used in the foreground to match you to nearby venues and to confirm you are still there. We never show your exact GPS to other users.
+Nearby and check-in require foreground location access. Venue searches send rounded coordinates and search terms through Netlify to Serper. Your device checks distance to the venue. Other users see the venue when you Shyne, not your GPS coordinates. Choosing a profile city does not check you in.
 
 7. Disclaimer
 The service is provided as-is. We do not guarantee that someone will be at a venue or that a note will receive a reply.
