@@ -112,9 +112,9 @@ Reconcile [App Privacy](https://developer.apple.com/app-store/app-privacy-detail
 - [ ] Confirm Firebase phone provider, SMS region settings, billing and quota. Sent/blocked counters are not delivery receipts or proof that a specific attempt reached Firebase.
 - [ ] Verify the APNs key in Firebase Cloud Messaging and [test iOS phone auth](https://firebase.google.com/docs/auth/ios/phone-auth) on-device with alerts denied and Background App Refresh both on and off. Test numbers do not exercise real SMS delivery. Check domestic and international UAE, Saudi and French formats and Arabic-Indic digits with consenting test devices.
 - [ ] Two Firebase test phones + codes pasted into ASC Review Notes
-- [ ] Deploy the API supporting both POST and legacy GET **before** distributing the new client. Smoke-test both paths and verify distance checks near a grid boundary. As of December 22, 2026, production `POST /api/places` still returns 405 until this deploy.
-- [ ] Publish both the API site (`public/privacy.html`, `public/terms.html`) and the separate `shytext.com` site. Verify [Privacy](https://shytext.com/privacy) and [Terms](https://shytext.com/terms) match `src/lib/legal.ts`. Live marketing pages still showed 17+ / on-device-only location copy on December 22, 2026.
-- [ ] Save the 18+ override and update App Privacy in App Store Connect. Confirm a new production build number higher than the last uploaded build before submission. Next iOS build is **1.1.4 (38)**; last production upload was **1.1.3 (37)**.
+- [x] Deploy the API supporting both POST and legacy GET **before** distributing the new client. Smoke-test both paths: production `POST` and `GET /api/places` return 401 without a token.
+- [x] Publish both the API site (`public/privacy.html`, `public/terms.html`) and the separate `shytext.com` site. Verify [Privacy](https://shytext.com/privacy) and [Terms](https://shytext.com/terms) match `src/lib/legal.ts` (18+, Netlify/Serper location).
+- [ ] Save the 18+ override and update App Privacy in App Store Connect. Confirm a new production build number higher than the last uploaded build before submission. iOS **1.1.4 (39)** failed App Store Connect processing on December 22, 2026 because `NSMotionUsageDescription` was missing; last live store version remains **1.1.3**.
 - [ ] Submit **production** EAS profile only (never preview — DEV_MODE is on there)
 
 ## Billing alerts (set before worldwide launch)

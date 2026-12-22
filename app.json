@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.rahimrady.myshytext",
-      "buildNumber": "38",
+      "buildNumber": "39",
       "googleServicesFile": "./GoogleService-Info.plist",
       "requireFullScreen": true,
       "entitlements": {
@@ -30,6 +30,7 @@
           }
         ],
         "NSLocationWhenInUseUsageDescription": "ShyText sends rounded coordinates to Netlify and Serper to find nearby venues. Your phone checks your distance at check-in and when you reopen the app.",
+        "NSMotionUsageDescription": "ShyText does not track your movement. If iOS asks for motion access, it is only because location features can include motion activity while you use the app.",
         "NSPhotoLibraryUsageDescription": "ShyText needs access to your photos so you can upload a profile picture.",
         "NSCameraUsageDescription": "ShyText needs access to your camera so you can take a profile picture.",
         "UIBackgroundModes": [
@@ -128,7 +129,7 @@
         {
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false,
+          "motionUsagePermission": "ShyText does not track your movement. If iOS asks for motion access, it is only because location features can include motion activity while you use the app.",
           "locationWhenInUsePermission": "ShyText sends rounded coordinates to Netlify and Serper to find nearby venues. Your phone checks your distance at check-in and when you reopen the app."
         }
       ],
