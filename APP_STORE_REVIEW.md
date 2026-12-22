@@ -34,7 +34,7 @@ Rahim
 
 ## Release gate: adults only (18+)
 
-The US and French public listings for 1.1.3 showed **4+** on December 15, 2026. Changing Expo config or the terms does **not** change Apple's age rating.
+The US and French public listings for 1.1.3 still showed **4+** on December 22, 2026. App Store Connect now has the 18+ override saved for the next version. Changing Expo config or the terms does **not** change Apple's age rating. The live storefront updates after 1.1.4 is approved.
 
 1. Open [ShyText in App Store Connect](https://appstoreconnect.apple.com/apps/6745570237/distribution/info) → **App Information → Age Ratings → Edit**. Review all answers against the shipping build.
 2. Under **Age Categories and Override**, if the calculated rating is below 18+, select **Override to Higher Age Rating → 18+** and save. [Apple requires the override when the EULA minimum exceeds its calculated rating.](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)
@@ -111,11 +111,23 @@ Reconcile [App Privacy](https://developer.apple.com/app-store/app-privacy-detail
 - [x] Netlify production: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_WEB_API_KEY`, `SERPER_API_KEY`, `RESEND_API_KEY` present
 - [ ] Confirm Firebase phone provider, SMS region settings, billing and quota. Sent/blocked counters are not delivery receipts or proof that a specific attempt reached Firebase.
 - [ ] Verify the APNs key in Firebase Cloud Messaging and [test iOS phone auth](https://firebase.google.com/docs/auth/ios/phone-auth) on-device with alerts denied and Background App Refresh both on and off. Test numbers do not exercise real SMS delivery. Check domestic and international UAE, Saudi and French formats and Arabic-Indic digits with consenting test devices.
-- [ ] Two Firebase test phones + codes pasted into ASC Review Notes
+- [x] Two Firebase test phones + codes pasted into ASC Review Notes
 - [x] Deploy the API supporting both POST and legacy GET **before** distributing the new client. Smoke-test both paths: production `POST` and `GET /api/places` return 401 without a token.
 - [x] Publish both the API site (`public/privacy.html`, `public/terms.html`) and the separate `shytext.com` site. Verify [Privacy](https://shytext.com/privacy) and [Terms](https://shytext.com/terms) match `src/lib/legal.ts` (18+, Netlify/Serper location).
-- [ ] Save the 18+ override and update App Privacy in App Store Connect. Confirm a new production build number higher than the last uploaded build before submission. iOS **1.1.4 (39)** failed App Store Connect processing on December 22, 2026 because `NSMotionUsageDescription` was missing; last live store version remains **1.1.3**.
-- [ ] Submit **production** EAS profile only (never preview — DEV_MODE is on there)
+- [x] Save the 18+ override and update App Privacy in App Store Connect. Age ratings: 18+ for 173 countries or regions, Brazil A18, Korea 19+, older OS global rating 17+. App Privacy published with Precise Location, Phone Number, Name, User ID, Emails or Text Messages, and Photos or Videos. iOS **1.1.4 (39)** failed App Store Connect processing on December 22, 2026 because `NSMotionUsageDescription` was missing. **1.1.4 (40)** includes that purpose string, was uploaded the same day, and is **Waiting for Review**. Last live store version remains **1.1.3** until approval. Automatic release is selected.
+- [ ] Submit **production** EAS profile only (never preview — DEV_MODE is on there). iOS **1.1.4 (40)** is submitted and Waiting for Review. Android submit is blocked until the Play account can publish.
+
+## Google Play
+
+Android production AAB **1.1.4 (versionCode 2)** is built: `9836cdb8-1821-4214-8502-233e11a30158`. Artifact: https://expo.dev/artifacts/eas/qgccUbwntAHS9a7oHwjlmHwEpVzzsiWiY9vi3gz0mv4.aab. The Play listing `com.rahimrady.myshytext` is still unpublished.
+
+Play Console account **Rahim Ramadan** (`8949690407370209906`) cannot create or publish apps yet:
+
+1. Google is verifying identity. Documents are uploaded; approval can take a few days.
+2. Android device access is still required. On a real Android phone, open the Play Console app, sign in as `rahimrady@gmail.com`, choose Rahim Ramadan, and finish the device check.
+3. Contact phone verification stays locked until identity is approved.
+4. After those checks, create the app, complete the 18+ listing, privacy URL `https://shytext.com/privacy`, and screenshots, then upload the AAB to the internal track.
+5. EAS Android submit also needs a Google Play service-account key on the Expo project. That key cannot be added in non-interactive mode. Do not use the Firebase Admin JSON as the Play key.
 
 ## Billing alerts (set before worldwide launch)
 
